@@ -58,12 +58,12 @@ impl ActorInfo
 	{
 		if self.name.is_empty()
 		{
-			error_span!( "actor", id = self.id, "type" = self.type_name() )
+			trace_span!( "actor", id = self.id, "type" = self.type_name() )
 		}
 
 		else
 		{
-			error_span!( "actor", id = self.id, "type" = self.type_name(), a_name = self.name.as_ref() )
+			trace_span!( "actor", id = self.id, "type" = self.type_name(), a_name = self.name.as_ref() )
 		}
 	}
 }

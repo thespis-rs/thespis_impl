@@ -149,7 +149,7 @@ mod import
 	pub(crate) use
 	{
 		thespis         :: { * } ,
-		tracing         :: { trace, debug, error, error_span, Span } ,
+		tracing         :: { trace, debug, error, trace_span, Span } ,
 		tracing_futures :: { Instrument } ,
 		async_executors :: { SpawnHandle, SpawnHandleExt, LocalSpawnHandle, LocalSpawnHandleExt, JoinHandle } ,
 
