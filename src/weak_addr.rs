@@ -8,13 +8,13 @@ use crate::{ import::*, Addr, addr_inner::*, error::*, ActorInfo };
 /// if no more strong addresses are around. The mailbox will still finish processing messages
 /// already in the channel but [`WeakAddr`] will not accept any new messages.
 //
-pub struct WeakAddr< A: Actor >
+pub struct WeakAddr<A: 'static>
 {
 	inner: AddrInner<A>,
 }
 
 
-impl< A: Actor > Clone for WeakAddr<A>
+impl<A: 'static> Clone for WeakAddr<A>
 {
 	fn clone( &self ) -> Self
 	{
@@ -31,7 +31,7 @@ impl< A: Actor > Clone for WeakAddr<A>
 
 /// Verify whether 2 Receivers will deliver to the same actor.
 //
-impl< A: Actor > PartialEq for WeakAddr<A>
+impl<A> PartialEq for WeakAddr<A>
 {
 	fn eq( &self, other: &Self ) -> bool
 	{
@@ -39,11 +39,11 @@ impl< A: Actor > PartialEq for WeakAddr<A>
 	}
 }
 
-impl< A: Actor > Eq for WeakAddr<A>{}
+impl<A> Eq for WeakAddr<A>{}
 
 
 
-impl<A: Actor> fmt::Debug for WeakAddr<A>
+impl<A> fmt::Debug for WeakAddr<A>
 {
 	fn fmt( &self, f: &mut fmt::Formatter<'_> ) -> fmt::Result
 	{
@@ -66,7 +66,7 @@ impl<A: Actor> fmt::Debug for WeakAddr<A>
 
 
 
-impl<A: Actor> fmt::Display for WeakAddr<A>
+impl<A> fmt::Display for WeakAddr<A>
 {
 	fn fmt( &self, f: &mut fmt::Formatter<'_> ) -> fmt::Result
 	{
@@ -77,7 +77,7 @@ impl<A: Actor> fmt::Display for WeakAddr<A>
 
 
 
-impl<A> WeakAddr<A> where A: Actor
+impl<A: 'static> WeakAddr<A>
 {
 	/// Create a strong address. This requires that there are still other
 	/// strong addresses around at the time of this call, otherwise this will
@@ -99,7 +99,7 @@ impl<A> WeakAddr<A> where A: Actor
 
 // For debugging
 //
-impl<A: Actor> Drop for WeakAddr<A>
+impl<A: 'static> Drop for WeakAddr<A>
 {
 	fn drop( &mut self )
 	{
@@ -112,7 +112,7 @@ impl<A: Actor> Drop for WeakAddr<A>
 
 impl<A, M> Address<M> for WeakAddr<A>
 
-	where  A: Actor + Handler<M> ,
+	where  A: Handler<M> ,
 	       M: Message            ,
 
 {
@@ -131,9 +131,6 @@ impl<A, M> Address<M> for WeakAddr<A>
 
 
 impl<A> Identify for WeakAddr<A>
-
-	where  A: Actor,
-
 {
 	/// Get the id of the mailbox this address sends to. There will be exactly one for each
 	/// actor, so you can use this for uniquely identifying your actors.
@@ -156,8 +153,8 @@ impl<A> Identify for WeakAddr<A>
 
 impl<A, M> Sink<M> for WeakAddr<A>
 
-	where A: Actor + Handler<M> ,
-	      M: Message            ,
+	where A: Handler<M> ,
+	      M: Message    ,
 
 {
 	type Error = ThesErr;
@@ -196,7 +193,7 @@ impl<A, M> Sink<M> for WeakAddr<A>
 }
 
 
-impl<A: Actor> From< AddrInner<A> > for WeakAddr<A>
+impl<A> From< AddrInner<A> > for WeakAddr<A>
 {
 	fn from( inner: AddrInner<A> ) -> Self
 	{

@@ -7,13 +7,13 @@ use crate::{ import::*, ActorBuilder, ActorInfo, ChanSender, StrongCount, WeakAd
 /// When all [`Addr`] to a mailbox are dropped, the mailbox will end. There is also a [WeakAddr]
 /// that will not keep the actor alive.
 //
-pub struct Addr< A: Actor >
+pub struct Addr<A: 'static>
 {
 	inner: AddrInner<A> ,
 }
 
 
-impl< A: Actor > Clone for Addr<A>
+impl<A: 'static> Clone for Addr<A>
 {
 	fn clone( &self ) -> Self
 	{
@@ -32,7 +32,7 @@ impl< A: Actor > Clone for Addr<A>
 
 /// Verify whether 2 Receivers will deliver to the same actor.
 //
-impl< A: Actor > PartialEq for Addr<A>
+impl<A> PartialEq for Addr<A>
 {
 	fn eq( &self, other: &Self ) -> bool
 	{
@@ -40,11 +40,11 @@ impl< A: Actor > PartialEq for Addr<A>
 	}
 }
 
-impl< A: Actor > Eq for Addr<A>{}
+impl<A> Eq for Addr<A>{}
 
 
 
-impl<A: Actor> fmt::Debug for Addr<A>
+impl<A> fmt::Debug for Addr<A>
 {
 	fn fmt( &self, f: &mut fmt::Formatter<'_> ) -> fmt::Result
 	{
@@ -67,7 +67,7 @@ impl<A: Actor> fmt::Debug for Addr<A>
 
 
 
-impl<A: Actor> fmt::Display for Addr<A>
+impl<A> fmt::Display for Addr<A>
 {
 	fn fmt( &self, f: &mut fmt::Formatter<'_> ) -> fmt::Result
 	{
@@ -81,7 +81,7 @@ impl<A: Actor> fmt::Display for Addr<A>
 
 
 
-impl<A> Addr<A> where A: Actor
+impl<A: 'static> Addr<A>
 {
 	// Create a new address. This is restricted to the crate because StrongCount does not
 	// distinguish between the initial state (count==0) and the final (mailbox closed).
@@ -129,7 +129,7 @@ impl<A> Addr<A> where A: Actor
 
 
 
-impl<A: Actor> Drop for Addr<A>
+impl<A: 'static> Drop for Addr<A>
 {
 	fn drop( &mut self )
 	{
@@ -144,8 +144,8 @@ impl<A: Actor> Drop for Addr<A>
 
 impl<A, M> Address<M> for Addr<A>
 
-	where  A: Actor + Handler<M> ,
-	       M: Message            ,
+	where  A: Handler<M> + 'static ,
+	       M: Message              ,
 
 {
 	fn call( &mut self, msg: M ) -> Return<'_, ThesRes< <M as Message>::Return >>
@@ -163,9 +163,6 @@ impl<A, M> Address<M> for Addr<A>
 
 
 impl<A> Identify for Addr<A>
-
-	where  A: Actor,
-
 {
 	/// Get the id of the mailbox this address sends to. There will be exactly one for each
 	/// actor, so you can use this for uniquely identifying your actors.
@@ -188,8 +185,8 @@ impl<A> Identify for Addr<A>
 
 impl<A, M> Sink<M> for Addr<A>
 
-	where A: Actor + Handler<M> ,
-	      M: Message            ,
+	where A: Handler<M> ,
+	      M: Message    ,
 
 {
 	type Error = ThesErr;
@@ -221,7 +218,7 @@ impl<A, M> Sink<M> for Addr<A>
 }
 
 
-impl<A: Actor> TryFrom< AddrInner<A> > for Addr<A>
+impl<A> TryFrom< AddrInner<A> > for Addr<A>
 {
 	type Error = ThesErr;
 

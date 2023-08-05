@@ -10,7 +10,7 @@ use crate::{ import::*, ChanSender, BoxEnvelope, StrongCount, ActorInfo, envelop
 // We need the strong count in a mutex because sometimes we need to check the value and then modify
 // it, being sure no other thread is messing with it at the same time. Atomic counter doesn't suffice.
 //
-pub(crate) struct AddrInner< A: Actor >
+pub(crate) struct AddrInner<A>
 {
 	           mb    : ChanSender<A>             ,
 	pub(crate) info  : Arc<ActorInfo>            ,
@@ -19,7 +19,7 @@ pub(crate) struct AddrInner< A: Actor >
 
 
 
-impl< A: Actor > Clone for AddrInner<A>
+impl<A: 'static> Clone for AddrInner<A>
 {
 	fn clone( &self ) -> Self
 	{
@@ -35,7 +35,7 @@ impl< A: Actor > Clone for AddrInner<A>
 
 /// Verify whether 2 Receivers will deliver to the same actor.
 //
-impl< A: Actor > PartialEq for AddrInner<A>
+impl<A> PartialEq for AddrInner<A>
 {
 	fn eq( &self, other: &Self ) -> bool
 	{
@@ -43,11 +43,11 @@ impl< A: Actor > PartialEq for AddrInner<A>
 	}
 }
 
-impl< A: Actor > Eq for AddrInner<A>{}
+impl<A> Eq for AddrInner<A>{}
 
 
 
-impl<A: Actor> fmt::Debug for AddrInner<A>
+impl<A> fmt::Debug for AddrInner<A>
 {
 	fn fmt( &self, f: &mut fmt::Formatter<'_> ) -> fmt::Result
 	{
@@ -71,7 +71,7 @@ impl<A: Actor> fmt::Debug for AddrInner<A>
 
 
 
-impl<A> AddrInner<A> where A: Actor
+impl<A> AddrInner<A>
 {
 	/// Create a new address. The simplest way is to use Addr::try_from( Actor ).
 	/// This way allows more control. You need to manually make the mailbox. See the
@@ -105,8 +105,8 @@ impl<A> AddrInner<A> where A: Actor
 
 impl<A, M> Address<M> for AddrInner<A>
 
-	where  A: Actor + Handler<M> ,
-	       M: Message            ,
+	where A: Handler<M> + 'static ,
+	      M: Message              ,
 
 {
 	fn call( &mut self, msg: M ) -> Return<'_, ThesRes< <M as Message>::Return >>
@@ -149,9 +149,6 @@ impl<A, M> Address<M> for AddrInner<A>
 
 
 impl<A> Identify for AddrInner<A>
-
-	where  A: Actor,
-
 {
 	fn id( &self ) -> usize
 	{
@@ -168,8 +165,8 @@ impl<A> Identify for AddrInner<A>
 
 impl<A, M> Sink<M> for AddrInner<A>
 
-	where A: Actor + Handler<M> ,
-	      M: Message            ,
+	where A: Handler<M> ,
+	      M: Message    ,
 
 {
 	type Error = ThesErr;

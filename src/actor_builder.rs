@@ -40,7 +40,7 @@ pub const BOUNDED: usize = 16;
 /// # }).unwrap();
 /// ```
 //
-pub struct ActorBuilder<A: Actor>
+pub struct ActorBuilder<A>
 {
 	tx     : Option< ChanSender  <A> > ,
 	rx     : Option< ChanReceiver<A> > ,
@@ -49,7 +49,7 @@ pub struct ActorBuilder<A: Actor>
 }
 
 
-impl<A: Actor> ActorBuilder<A>
+impl<A: 'static> ActorBuilder<A>
 {
 	/// Create a new ActorBuilder with default settings.
 	//
@@ -149,8 +149,11 @@ impl<A: Actor> ActorBuilder<A>
 
 		(addr, mb)
 	}
+}
 
 
+impl<A: Actor + Send> ActorBuilder<A>
+{
 	/// Spawn the mailbox on the provided executor. Returns [`Addr`]. Note that this detaches the
 	/// mailbox on spawning. That means the actor will keep running until all Addr to it have been
 	/// dropped.
@@ -159,13 +162,11 @@ impl<A: Actor> ActorBuilder<A>
 	/// [`ActorBuilder::build`].
 	//
 	pub fn spawn( self, actor: A, exec: &dyn Spawn ) -> Result< Addr<A>, ThesErr >
-
-		where A: Send
 	{
 		let (addr, mb) = self.build();
 		let fut = mb.start( actor );
 
-		exec.spawn( async { fut.await; } )
+		exec.spawn( fut.map(|_|()) )
 
 			.map_err( |src| ThesErr::Spawn{ info: addr.info(), src } )?
 		;
@@ -192,9 +193,6 @@ impl<A: Actor> ActorBuilder<A>
 	pub fn spawn_handle( self, actor: A, exec: & dyn SpawnHandle< MailboxEnd<A> > )
 
 		-> Result< (Addr<A>, JoinHandle< MailboxEnd<A> >), ThesErr >
-
-		where A: Send
-
 	{
 		let (addr, mb) = self.build();
 		let fut = mb.start( actor );
@@ -206,8 +204,12 @@ impl<A: Actor> ActorBuilder<A>
 
 		Ok(( addr, handle ))
 	}
+}
 
 
+
+impl<A: Actor> ActorBuilder<A>
+{
 	/// For `Actor: !Send`. Spawn the mailbox on the provided executor. Returns the [`Addr`].
 	///
 	/// If you want more control over stopping the actor, look at [`ActorBuilder::spawn_handle_local`] or
@@ -253,9 +255,7 @@ impl<A: Actor> ActorBuilder<A>
 }
 
 
-
-
-impl<A: Actor> fmt::Debug for ActorBuilder<A>
+impl<A> fmt::Debug for ActorBuilder<A>
 {
 	fn fmt( &self, f: &mut fmt::Formatter<'_> ) -> fmt::Result
 	{

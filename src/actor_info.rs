@@ -19,7 +19,7 @@ impl ActorInfo
 {
 	/// Setup actor information.
 	//
-	pub(crate) fn new<A: Actor>( id: usize, name: Arc<str> ) -> Self
+	pub(crate) fn new<A>( id: usize, name: Arc<str> ) -> Self
 	{
 		Self
 		{
@@ -32,7 +32,7 @@ impl ActorInfo
 
 	/// Generate typename from generic.
 	//
-	fn gen_name<A: Actor>() -> String
+	fn gen_name<A>() -> String
 	{
 		let name = std::any::type_name::<A>();
 

@@ -15,7 +15,7 @@ pub(crate) struct RxStrong<A>
 }
 
 
-impl<A> RxStrong<A> where A: Actor
+impl<A> RxStrong<A>
 {
 	/// Create a new receiver for a mailbox. The `StrongCount` must be a clone from the
 	/// one provided to any Addr that are to communicate with this mailbox.
@@ -36,7 +36,7 @@ impl<A> RxStrong<A> where A: Actor
 }
 
 
-impl<A> Stream for RxStrong<A> where A: Actor
+impl<A> Stream for RxStrong<A>
 {
 	type Item = BoxEnvelope<A>;
 

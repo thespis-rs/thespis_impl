@@ -6,7 +6,7 @@ use crate::{ import::*, Addr, ChanReceiver, RxStrong, ChanSender, ActorInfo };
 //
 #[ derive(Debug) ]
 //
-pub enum MailboxEnd<A: Actor>
+pub enum MailboxEnd<A>
 {
 	/// When you get the Actor variant, you actor stopped because all addresses to it were dropped.
 	/// You can however re-use this actor and spawn it on a new mailbox. Also beware if you count on
@@ -27,7 +27,7 @@ pub enum MailboxEnd<A: Actor>
 
 /// The mailbox implementation.
 //
-pub struct Mailbox<A> where A: Actor
+pub struct Mailbox<A>
 {
 	rx  : RxStrong<A>    ,
 	info: Arc<ActorInfo> ,
@@ -35,7 +35,7 @@ pub struct Mailbox<A> where A: Actor
 
 
 
-impl<A> Mailbox<A> where A: Actor
+impl<A> Mailbox<A> where
 {
 	/// Create a new inbox.
 	//
@@ -70,8 +70,12 @@ impl<A> Mailbox<A> where A: Actor
 	{
 		Addr::new( tx, self.info.clone(), RxStrong::count( &self.rx ) )
 	}
+}
 
 
+
+impl<A> Mailbox<A> where A: Actor
+{
 	/// Run the mailbox. Returns a future that processes incoming messages. If the
 	/// actor panics during message processing, this will return the mailbox to you
 	/// so you can supervise actors by re-initiating your actor and then calling this method
@@ -158,7 +162,7 @@ impl<A> Mailbox<A> where A: Actor
 }
 
 
-impl<A: Actor> Identify for Mailbox<A>
+impl<A> Identify for Mailbox<A>
 {
 	fn id( &self ) -> usize
 	{
@@ -174,7 +178,7 @@ impl<A: Actor> Identify for Mailbox<A>
 }
 
 
-impl<A: Actor> fmt::Debug for Mailbox<A>
+impl<A> fmt::Debug for Mailbox<A>
 {
 	fn fmt( &self, f: &mut fmt::Formatter<'_> ) -> fmt::Result
 	{
@@ -187,7 +191,7 @@ impl<A: Actor> fmt::Debug for Mailbox<A>
 }
 
 
-impl<A: Actor> fmt::Display for Mailbox<A>
+impl<A> fmt::Display for Mailbox<A>
 {
 	fn fmt( &self, f: &mut fmt::Formatter<'_> ) -> fmt::Result
 	{

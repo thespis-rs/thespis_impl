@@ -106,7 +106,7 @@ impl<'a, T, Item, E> CloneSink<'a, Item, E> for T
 ///
 /// Blanket implemented.
 //
-pub trait CloneSinkExt<A: thespis::Actor, E>
+pub trait CloneSinkExt<A, E>
 {
 	/// Convert a `T: CloneSink` into `ChanSender`, which is
 	/// `Box< dyn CloneSink<'static, BoxEnvelope<A>, DynError> >`.
@@ -122,7 +122,7 @@ pub trait CloneSinkExt<A: thespis::Actor, E>
 	}
 }
 
-impl<T, A: thespis::Actor, E> CloneSinkExt<A, E> for T
+impl<T, A, E> CloneSinkExt<A, E> for T
 
 		where T: Sink<BoxEnvelope<A>, Error=E> + Clone + Unpin + Send + 'static,
 		      E: std::error::Error + Sync + Send + 'static

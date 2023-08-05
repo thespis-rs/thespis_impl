@@ -6,7 +6,7 @@ use crate::{ import::*, BoxEnvelope };
 ///
 /// It knows how to call handle on a given actor of the correct type.
 //
-pub trait Envelope<A> where A: Actor, Self: Send
+pub trait Envelope<A> where Self: Send
 {
 	/// Have the actor handle the message
 	//
@@ -46,8 +46,8 @@ impl<M> SendEnvelope<M> where M: Message
 
 impl<A, M> Envelope<A> for SendEnvelope<M>
 
-	where  A: Actor + Handler<M>,
-			 M: Message           ,
+	where  A: Handler<M>,
+			 M: Message   ,
 
 {
 	fn handle( self: Box<Self>, actor: &mut A ) -> Return<'_, ()>
@@ -92,8 +92,7 @@ impl<M> CallEnvelope<M> where M: Message
 
 impl<A, M> Envelope<A> for CallEnvelope<M>
 
-	where A: Actor      ,
-	      M: Message    ,
+	where M: Message    ,
 	      A: Handler<M> ,
 {
 	fn handle( self: Box<Self>, actor: &mut A ) -> Return<'_, ()>
