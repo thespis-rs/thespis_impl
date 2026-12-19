@@ -4,7 +4,7 @@
 name = "thespis_wasm_example"
 version = "0.1.0"
 authors = ["Naja Melan <najamelan@autistici.org>"]
-edition = "2018"
+edition = "2024"
 
 [lib]
 crate-type = ["cdylib"]
@@ -14,11 +14,11 @@ path = "src/entrypoint.rs"
 log = "0.4"
 console_log = "0.1"
 thespis = { path = "../../../thespis" }
-thespis_impl = { path = "../../../thespis_impl", features = ["convenience"] }
+thespis_impl = { path = "../../../thespis_impl" }
 futures = "0.3"
 wasm-bindgen = "0.2"
 wasm-bindgen-futures = "0.4"
-async_executors = { path = "../../../../async_executors", features = ["bindgen"] }
+async_executors = { version = "0.8", features = ["bindgen"] }
 
 [dependencies.web-sys]
 version = "0.3"

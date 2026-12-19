@@ -64,8 +64,8 @@ pub async fn main()
 	// start new actor
 	//
 	let     a    = MyActor { count: 10, phantom: PhantomData };
-	let mut exec = Bindgen {};
-	let mut addr = Addr::try_from_actor_local( a, &mut exec ).expect( "create addres for MyActor" );
+	let     exec = Bindgen {};
+	let mut addr = Addr::builder( "my_actor" ).spawn_local( a, &exec ).expect( "create address for MyActor" );
 
 	// send message and get future for result
 	//
