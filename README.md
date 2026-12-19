@@ -30,11 +30,11 @@ Please check out the [guide level documentation](https://thespis-rs.github.io/th
 With [cargo add](https://github.com/killercup/cargo-edit):
 `cargo add thespis_impl`
 
-With [cargo yaml](https://gitlab.com/storedbox/cargo-yaml):
+With [cargo yml](https://github.com/najamelan/cargo-yml):
 ```yaml
 dependencies:
 
-  thespis_impl: ^0.3
+  thespis_impl: 0.3
 ```
 
 In Cargo.toml:

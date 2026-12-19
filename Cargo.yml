@@ -27,7 +27,7 @@ package:
   #
   version       : 0.3.0
   name          : thespis_impl
-  edition       : '2021'
+  edition       : 2021
   authors       : [ Naja Melan <najamelan@autistici.org> ]
   description   : Reference implementation for the thespis actor model
   license       : Unlicense
@@ -72,27 +72,27 @@ dependencies:
 
   # public dependencies, bump major if changing version numbers here.
   #
-  async_executors    : { version: ^0.6 }
-  futures            : { version: ^0.3, features: [ std, compat ], default-features: false }
+  async_executors    : { version: 0.6 }
+  futures            : { version: 0.3, features: [ std, compat ], default-features: false }
   thespis            : { path: ../thespis }
-  tracing            : ^0.1
+  tracing            : 0.1
 
   # private dependencies.
   #
-  oneshot            : { version: ^0.1 }
-  tracing-futures    : { version: ^0.2, features: [ futures-03 ] }
+  oneshot            : { version: 0.1 }
+  tracing-futures    : { version: 0.2, features: [ futures-03 ] }
 
 
 dev-dependencies:
 
-  tracing-subscriber : { version: ^0.3, default-features: false, features: [ ansi, fmt, json, tracing-log, env-filter ] }
-  ring-channel      : ^0.11
-  futures           : { version: ^0.3, features: [ thread-pool ], default-features: false }
-  async_nursery     : ^0.5
-  async-std         : { version: ^1, features: [ attributes ] }
+  tracing-subscriber : { version: 0.3, default-features: false, features: [ ansi, fmt, json, tracing-log, env-filter ] }
+  ring-channel      : 0.11
+  futures           : { version: 0.3, features: [ thread-pool ], default-features: false }
+  async_nursery     : 0.5
+  async-std         : { version: 1, features: [ attributes ] }
   # tracing-test      : { version: ^0.1, path: ../../RUST/tracing-test/tracing-test }
-  futures-timer     : ^3
-  async_progress    : ^0.2
+  futures-timer     : 3
+  async_progress    : 0.2
 
 
 target:
@@ -101,34 +101,34 @@ target:
 
     dev-dependencies:
 
-      async_executors  : { version: ^0.6, features: [ bindgen, async_std ] }
+      async_executors  : { version: 0.6, features: [ bindgen, async_std ] }
 
-      wasm-bindgen-futures: { version: ^0.4 }
-      wasm-bindgen-test : ^0.3
-      wasm-bindgen      : ^0.2
+      wasm-bindgen-futures: { version: 0.4 }
+      wasm-bindgen-test : 0.3
+      wasm-bindgen      : 0.2
 
 
   'cfg(not(target_arch = "wasm32"))':
 
     dev-dependencies:
 
-      async_executors   : { version: ^0.6, features: [localpool, threadpool, async_std, tokio_ct, tokio_tp, tracing] }
-      async_chanx       : { version: ^0.1.0-alpha, features: [tokio] }
-      stream_throttle   : { version: ^0.4, default-features: false, features: [timer-futures-timer] }
-      tokio-stream      : { version: ^0.1 }
-      tokio-util        : { version: ^0.7 }
+      async_executors   : { version: 0.6, features: [localpool, threadpool, async_std, tokio_ct, tokio_tp, tracing] }
+      async_chanx       : { version: 0.1.0-alpha, features: [tokio] }
+      stream_throttle   : { version: 0.4, default-features: false, features: [timer-futures-timer] }
+      tokio-stream      : { version: 0.1 }
+      tokio-util        : { version: 0.7 }
 
       # for benchmarks
       #
-      actix-rt          : ^2
-      actix             : ^0.13
-      criterion         : { version: ^0.4, features: [] }
-      tokio             : { version: ^1, features: [ sync, macros ] }
+      actix-rt          : 2
+      actix             : 0.13
+      criterion         : { version: 0.4, features: [] }
+      tokio             : { version: 1, features: [ sync, macros ] }
 
 
 build-dependencies:
 
-  rustc_version: ^0.4
+  rustc_version: 0.4
 
 
 bench:

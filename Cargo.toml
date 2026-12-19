@@ -1,69 +1,85 @@
-# Auto-generated from "Cargo.yml"
+# Generated from Cargo.yml by the cargo-yml plugin. Do not edit by hand: change Cargo.yml instead.
+
+[package]
+version = "0.3.0"
+name = "thespis_impl"
+edition = "2021"
+authors = ["Naja Melan <najamelan@autistici.org>"]
+description = "Reference implementation for the thespis actor model"
+license = "Unlicense"
+homepage = "https://github.com/thespis-rs/thespis_impl"
+repository = "https://github.com/thespis-rs/thespis_impl"
+documentation = "https://docs.rs/thespis_impl"
+readme = "README.md"
+keywords = ["async", "futures", "actor", "thespis"]
+categories = ["asynchronous", "concurrency"]
+
+[package.metadata.docs.rs]
+all-features = true
+targets = []
+
 [badges]
-[badges.maintenance]
-status = "actively-developed"
+maintenance = { status = "actively-developed" }
+travis-ci = { repository = "thespis-rs/thespis_impl" }
 
-[badges.travis-ci]
-repository = "thespis-rs/thespis_impl"
+[features]
+default = ["not_wasm"]
+not_wasm = []
 
-[[bench]]
-harness = false
-name = "single_thread_delivery"
-path = "benches/single_thread/delivery.rs"
-
-[[bench]]
-harness = false
-name = "multi_thread_delivery"
-path = "benches/multi_thread/delivery.rs"
-
-[[bench]]
-harness = false
-name = "contention"
-path = "benches/multi_thread/contention.rs"
-
-[build-dependencies]
-rustc_version = "^0.4"
+[lib]
+bench = false
 
 [dependencies]
-tracing = "^0.1"
-
-[dependencies.async_executors]
-version = "^0.6"
-
-[dependencies.futures]
-default-features = false
-features = ["std", "compat"]
-version = "^0.3"
-
-[dependencies.oneshot]
-version = "^0.1"
-
-[dependencies.thespis]
-path = "../thespis"
-
-[dependencies.tracing-futures]
-features = ["futures-03"]
-version = "^0.2"
+async_executors = { version = "0.6" }
+futures = { version = "0.3", features = ["std", "compat"], default-features = false }
+thespis = { path = "../thespis" }
+tracing = "0.1"
+oneshot = { version = "0.1" }
+tracing-futures = { version = "0.2", features = ["futures-03"] }
 
 [dev-dependencies]
-async_nursery = "^0.5"
-async_progress = "^0.2"
-futures-timer = "^3"
-ring-channel = "^0.11"
+tracing-subscriber = { version = "0.3", default-features = false, features = ["ansi", "fmt", "json", "tracing-log", "env-filter"] }
+ring-channel = "0.11"
+futures = { version = "0.3", features = ["thread-pool"], default-features = false }
+async_nursery = "0.5"
+async-std = { version = "1", features = ["attributes"] }
+futures-timer = "3"
+async_progress = "0.2"
 
-[dev-dependencies.async-std]
-features = ["attributes"]
-version = "^1"
+[target.'cfg(target_arch = "wasm32")'.dev-dependencies]
+async_executors = { version = "0.6", features = ["bindgen", "async_std"] }
+wasm-bindgen-futures = { version = "0.4" }
+wasm-bindgen-test = "0.3"
+wasm-bindgen = "0.2"
 
-[dev-dependencies.futures]
-default-features = false
-features = ["thread-pool"]
-version = "^0.3"
+[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
+async_executors = { version = "0.6", features = ["localpool", "threadpool", "async_std", "tokio_ct", "tokio_tp", "tracing"] }
+async_chanx = { version = "0.1.0-alpha", features = ["tokio"] }
+stream_throttle = { version = "0.4", default-features = false, features = ["timer-futures-timer"] }
+tokio-stream = { version = "0.1" }
+tokio-util = { version = "0.7" }
+actix-rt = "2"
+actix = "0.13"
+criterion = { version = "0.4", features = [] }
+tokio = { version = "1", features = ["sync", "macros"] }
 
-[dev-dependencies.tracing-subscriber]
-default-features = false
-features = ["ansi", "fmt", "json", "tracing-log", "env-filter"]
-version = "^0.3"
+[build-dependencies]
+rustc_version = "0.4"
+
+[[bench]]
+name = "single_thread_delivery"
+path = "benches/single_thread/delivery.rs"
+harness = false
+
+[[bench]]
+name = "multi_thread_delivery"
+path = "benches/multi_thread/delivery.rs"
+harness = false
+
+[[bench]]
+name = "contention"
+path = "benches/multi_thread/contention.rs"
+harness = false
 
 [[example]]
 name = "actix_perf"
@@ -184,75 +200,3 @@ required-features = ["not_wasm"]
 name = "tracing"
 path = "examples/tracing.rs"
 required-features = ["not_wasm"]
-
-[features]
-default = ["not_wasm"]
-not_wasm = []
-
-[lib]
-bench = false
-
-[package]
-authors = ["Naja Melan <najamelan@autistici.org>"]
-categories = ["asynchronous", "concurrency"]
-description = "Reference implementation for the thespis actor model"
-documentation = "https://docs.rs/thespis_impl"
-edition = "2021"
-homepage = "https://github.com/thespis-rs/thespis_impl"
-keywords = ["async", "futures", "actor", "thespis"]
-license = "Unlicense"
-name = "thespis_impl"
-readme = "README.md"
-repository = "https://github.com/thespis-rs/thespis_impl"
-version = "0.3.0"
-
-[package.metadata]
-[package.metadata.docs]
-[package.metadata.docs.rs]
-all-features = true
-targets = []
-
-[target]
-[target."cfg(not(target_arch = \"wasm32\"))"]
-[target."cfg(not(target_arch = \"wasm32\"))".dev-dependencies]
-actix = "^0.13"
-actix-rt = "^2"
-
-[target."cfg(not(target_arch = \"wasm32\"))".dev-dependencies.async_chanx]
-features = ["tokio"]
-version = "^0.1.0-alpha"
-
-[target."cfg(not(target_arch = \"wasm32\"))".dev-dependencies.async_executors]
-features = ["localpool", "threadpool", "async_std", "tokio_ct", "tokio_tp", "tracing"]
-version = "^0.6"
-
-[target."cfg(not(target_arch = \"wasm32\"))".dev-dependencies.criterion]
-features = []
-version = "^0.4"
-
-[target."cfg(not(target_arch = \"wasm32\"))".dev-dependencies.stream_throttle]
-default-features = false
-features = ["timer-futures-timer"]
-version = "^0.4"
-
-[target."cfg(not(target_arch = \"wasm32\"))".dev-dependencies.tokio]
-features = ["sync", "macros"]
-version = "^1"
-
-[target."cfg(not(target_arch = \"wasm32\"))".dev-dependencies.tokio-stream]
-version = "^0.1"
-
-[target."cfg(not(target_arch = \"wasm32\"))".dev-dependencies.tokio-util]
-version = "^0.7"
-
-[target."cfg(target_arch = \"wasm32\")"]
-[target."cfg(target_arch = \"wasm32\")".dev-dependencies]
-wasm-bindgen = "^0.2"
-wasm-bindgen-test = "^0.3"
-
-[target."cfg(target_arch = \"wasm32\")".dev-dependencies.async_executors]
-features = ["bindgen", "async_std"]
-version = "^0.6"
-
-[target."cfg(target_arch = \"wasm32\")".dev-dependencies.wasm-bindgen-futures]
-version = "^0.4"
