@@ -17,10 +17,6 @@ categories = ["asynchronous", "concurrency"]
 all-features = true
 targets = []
 
-[badges]
-maintenance = { status = "actively-developed" }
-travis-ci = { repository = "thespis-rs/thespis_impl" }
-
 [features]
 default = ["not_wasm"]
 not_wasm = []

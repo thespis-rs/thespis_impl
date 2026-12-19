@@ -4,21 +4,27 @@ package:
   #
   # - last check for all TODO, FIXME, expect, unwrap.
   # - recheck log statements (informative, none left that were just for development, ...)
-  # - `cargo +nightly doc --all-features --no-deps --open` and re-read and final polish of documentation.
+  # - `cargo +nightly doc --no-deps --all-features --open` and re-read and final polish of documentation.
   #
   # - Update CHANGELOG.md.
   # - Update version numbers in Cargo.yml, Cargo.toml, install section of readme.
   #
-  # - `touch **.rs && cargo clippy --tests --examples --benches --all-features`
+  # - `caf` (format with the structural rustfmt fork, see CONTRIBUTING.md) and review the diff.
+  # - `touch **.rs && cargo +nightly clippy --tests --examples --benches --all-features`
   # - `cargo update`
   # - `cargo outdated --root-deps-only`
   # - `cargo udeps --all-targets --all-features`
   # - `cargo audit`
   # - `cargo crev crate verify --show-all --recursive` and review.
   # - 'cargo test --all-targets --all-features'
+  # - `ci/wasm.bash` (wasm-pack test in headless Firefox)
+  # - the wasm example: `wasm-pack build --target web` in examples/wasm, open index.html through a
+  #   local web server, it should show "The pong value is: 15".
+  # - thespis must be published first: replace its path dependency with the version, and remove
+  #   the "Checkout thespis" steps in .github/workflows/ci.yml.
   #
   # - push dev and verify CI result
-  # - `cargo test` on dependent crates
+  # - `cargo test` on dependent crates (thespis_remote)
   #
   # - cargo publish
   # - `git checkout release && git merge dev --no-ff`
@@ -43,11 +49,6 @@ package:
         all-features: true
         targets     : []
 
-
-badges:
-
-  maintenance : { status     : actively-developed      }
-  travis-ci   : { repository : thespis-rs/thespis_impl }
 
 
 features:
