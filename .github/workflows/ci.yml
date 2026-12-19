@@ -90,7 +90,13 @@ jobs:
         run : bash ci/wasm.bash
 
 
-      - name: Run cargo-deny
-        uses: EmbarkStudios/cargo-deny-action@v2
+      # Not cargo-deny-action: it runs in docker, which only mounts this repository, so it doesn't
+      # see the path dependency on ../thespis.
+      #
+      - name: Install cargo-deny
+        uses: taiki-e/install-action@v2
         with:
-          rust-version: stable
+          tool: cargo-deny
+
+      - name: Run cargo-deny
+        run : cargo deny --all-features check
