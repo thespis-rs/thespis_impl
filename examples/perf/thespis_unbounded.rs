@@ -6,10 +6,10 @@
 //
 use
 {
-	async_chanx       :: { tokio      } ,
-	thespis           :: { *          } ,
-	thespis_impl      :: { *          } ,
-	std               :: { thread     } ,
+	async_chanx  :: tokio  ,
+	std          :: thread ,
+	thespis      :: *      ,
+	thespis_impl :: *      ,
 };
 
 
@@ -17,91 +17,67 @@ use
 //
 const MESSAGES: usize = 100_000;
 
+#[ derive( Actor ) ] struct Sum   { pub total: u64, pub inner: Addr<SumIn> }
+#[ derive( Actor ) ] struct SumIn { pub count: u64                         }
+
+struct Add( u64 );
+struct Show;
+
+impl Message for Add  { type Return = ()  ; }
+impl Message for Show { type Return = u64 ; }
 
 
-#[ derive( Actor ) ] struct Sum
-{
-	pub total: u64,
-	pub inner: Addr<SumIn>,
-}
-
-
-#[ derive( Actor ) ] struct SumIn
-{
-	pub count: u64,
-}
-
-
-struct Add ( u64 );
-struct Show       ;
-
-impl Message for Add  { type Return = () ; }
-impl Message for Show { type Return = u64; }
-
-
-impl Handler< Add > for Sum
+impl Handler<Add> for Sum
 {
 	fn handle( &mut self, msg: Add ) -> Return<()> { Box::pin( async move
 	{
 		let inner = self.inner.call( Show ).await.expect( "call inner" );
 
 		self.total += msg.0 + inner;
-
 	})}
 }
 
 
-impl Handler< Show > for Sum
+impl Handler<Show> for Sum
 {
 	fn handle( &mut self, _msg: Show ) -> Return<u64> { Box::pin( async move
 	{
-
 		self.total
-
 	})}
 }
 
 
-impl Handler< Show > for SumIn
+impl Handler<Show> for SumIn
 {
 	fn handle( &mut self, _msg: Show ) -> Return<u64> { Box::pin( async move
 	{
-
 		self.count += 1;
 		self.count
-
 	})}
 }
+
 
 
 fn main()
 {
-	let (tx, rx) = tokio::mpsc::unbounded_channel();
+	let (tx          , rx       ) = tokio::mpsc::unbounded_channel();
+	let (sum_in_addr , sum_in_mb) = Addr::builder( "sum_in" ).channel( tx, rx ).build();
+	let (tx          , rx       ) = tokio::mpsc::unbounded_channel();
+	let (mut sum_addr, sum_mb   ) = Addr::builder( "sum" ).channel( tx, rx ).build();
+	let sum                       = Sum { total: 5, inner: sum_in_addr };
 
-	let (sum_in_addr, sum_in_mb) = Addr::builder( "sum_in" )
-		.channel( tx, rx )
-		.build()
-	;
-
-	let (tx, rx) = tokio::mpsc::unbounded_channel();
-
-	let (mut sum_addr, sum_mb) = Addr::builder( "sum" )
-		.channel( tx, rx )
-		.build()
-	;
-
-	let sum = Sum{ total: 5, inner: sum_in_addr } ;
 
 	let sumin_thread = thread::spawn( move ||
 	{
-		let sum_in = SumIn{ count: 0 };
+		let sum_in = SumIn { count: 0 };
 
-		async_std::task::block_on( sum_in_mb.start( sum_in ) );
+		async_std::task::block_on( sum_in_mb.start(sum_in) );
 	});
+
 
 	let sum_thread = thread::spawn( move ||
 	{
-		async_std::task::block_on( sum_mb.start( sum ) );
+		async_std::task::block_on( sum_mb.start(sum) );
 	});
 
 
@@ -110,23 +86,25 @@ fn main()
 		for _ in 0..MESSAGES
 		{
 			// sum_addr.send( Add( 10 ) ).await.expect( "Send failed" );
-			sum_addr.call( Add( 10 ) ).await.expect( "Send failed" );
+			sum_addr.call( Add(10) ).await.expect( "Send failed" );
 		}
 
-		let res = sum_addr.call( Show{} ).await.expect( "Call failed" );
 
-		dbg!( res );
+		let res = sum_addr.call( Show {} ).await.expect( "Call failed" );
 
-		assert_eq!( MESSAGES as u64 *10 + 5 + termial( MESSAGES as u64 ), res );
+		dbg!(res);
+
+		assert_eq!( MESSAGES as u64 * 10 + 5 + termial( MESSAGES as u64 ), res );
 	});
 
 
 	sumin_thread.join().expect( "join sum_in thread" );
-	sum_thread  .join().expect( "join sum    thread" );
+	sum_thread.join().expect( "join sum    thread" );
 }
+
 
 
 fn termial( n: u64 ) -> u64
 {
-	n * ( n + 1 ) / 2
+	n * (n + 1) / 2
 }

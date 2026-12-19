@@ -2,17 +2,21 @@
 //
 use
 {
-	tracing           :: { *            } ,
-	thespis           :: { *            } ,
-	thespis_impl      :: { *            } ,
-	std               :: { error::Error } ,
-	async_executors   :: { AsyncStd     } ,
+	async_executors :: AsyncStd ,
+	std::error      :: Error    ,
+	thespis         :: *        ,
+	thespis_impl    :: *        ,
+	tracing         :: *        ,
 };
 
 
 #[ derive( Actor ) ]
 //
-struct MyActor { seed: String }
+struct MyActor
+{
+	seed: String,
+}
+
 
 impl MyActor
 {
@@ -26,12 +30,16 @@ impl MyActor
 struct Ping( String );
 
 
-impl Message for Ping { type Return = String; }
-
-
-impl Handler< Ping > for MyActor
+impl Message for Ping
 {
-	#[async_fn] fn handle( &mut self, msg: Ping ) -> String
+	type Return = String;
+}
+
+
+
+impl Handler<Ping> for MyActor
+{
+	#[ async_fn ] fn handle( &mut self, msg: Ping ) -> String
 	{
 		trace!( "Ping handler called" );
 
@@ -46,36 +54,33 @@ impl Handler< Ping > for MyActor
 		// mutate again after yielding.
 		//
 		self.seed += " - after yield";
-
 		self.seed.clone()
 	}
 }
 
 
-#[async_std::main]
+
+#[ async_std::main ]
 //
 async fn main() -> Result< (), Box<dyn Error> >
 {
 	tracing_subscriber::fmt::Subscriber::builder()
 
-	   .with_max_level(tracing::Level::TRACE)
-	   .init()
-	;
+		.with_max_level( tracing::Level::TRACE )
+		.init();
 
 
-	let     a     = MyActor{ seed: "seed - ".into() };
+	let     a     = MyActor { seed: "seed - ".into() };
 	let mut addr  = Addr::builder( "My actor" ).spawn( a, &AsyncStd )?;
 	let mut addr2 = addr.clone();
 
 	trace!( "calling addr.call( Ping('ping') )" );
-	let result = addr.call( Ping( "ping".into() ) ).await?;
-
+	let result = addr.call( Ping("ping".into()) ).await?;
 	trace!( "calling addr.call( Ping('pang') )" );
-	let result2 = addr2.call( Ping( " - pang".into() ) ).await?;
+	let result2 = addr2.call( Ping(" - pang".into()) ).await?;
 
 	info!( "We got a result: {}", result );
 	assert_eq!( "seed - ping - bla - after yield".to_string(), result );
-
 	info!( "We got a result: {}", result2 );
 	assert_eq!( "seed - ping - bla - after yield - pang - bla - after yield".to_string(), result2 );
 

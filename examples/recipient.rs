@@ -3,35 +3,39 @@
 //
 use
 {
-	thespis           :: { *            } ,
-	thespis_impl      :: { *            } ,
-	async_executors   :: { AsyncStd     } ,
-	std               :: { error::Error } ,
+	async_executors :: AsyncStd ,
+	std::error      :: Error    ,
+	thespis         :: *        ,
+	thespis_impl    :: *        ,
 };
 
 
 #[ derive( Actor ) ] struct Actor1;
 #[ derive( Actor ) ] struct Actor2;
 
-
 struct Ping;
 
-impl Message for Ping { type Return = (); }
 
-
-impl Handler< Ping > for Actor1
+impl Message for Ping
 {
-	#[async_fn]	fn handle( &mut self, _msg: Ping ) {}
+	type Return = ();
 }
 
 
-impl Handler< Ping > for Actor2
+impl Handler<Ping> for Actor1
 {
-	#[async_fn]	fn handle( &mut self, _msg: Ping ) {}
+	#[ async_fn ] fn handle( &mut self, _msg: Ping ) {}
 }
 
 
-#[async_std::main]
+impl Handler<Ping> for Actor2
+{
+	#[ async_fn ] fn handle( &mut self, _msg: Ping ) {}
+}
+
+
+
+#[ async_std::main ]
 //
 async fn main() -> Result< (), Box<dyn Error> >
 {
@@ -47,17 +51,14 @@ async fn main() -> Result< (), Box<dyn Error> >
 	// Obviously if we have a known number of types, we could use an enum. If
 	// not, we can use a dynamic type.
 	//
-	let col: Vec<BoxAddress<Ping, ThesErr>> = vec!
-	[
-		addr1.clone_box() ,
-		addr2.clone_box() ,
-	];
+	let col: Vec< BoxAddress<Ping, ThesErr> > = vec![addr1.clone_box(), addr2.clone_box()];
 
 
 	for mut addr in col
 	{
 		addr.send( Ping ).await?;
 	}
+
 
 	Ok(())
 }

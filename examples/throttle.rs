@@ -3,12 +3,12 @@
 //
 use
 {
+	async_executors :: { AsyncStd                                    } ,
+	futures         :: { channel::mpsc, SinkExt                      } ,
+	std             :: { error::Error, time::Duration                } ,
+	stream_throttle :: { ThrottlePool, ThrottleRate, ThrottledStream } ,
 	thespis         :: { *                                           } ,
 	thespis_impl    :: { Addr                                        } ,
-	async_executors :: { AsyncStd,                                   } ,
-	std             :: { error::Error, time::Duration                } ,
-	futures         :: { channel::mpsc, SinkExt                      } ,
-	stream_throttle :: { ThrottleRate, ThrottlePool, ThrottledStream } ,
 };
 
 
@@ -23,42 +23,44 @@ struct MyActor
 struct Count;
 struct Show;
 
-impl Message for Count { type Return = ();    }
-impl Message for Show  { type Return = usize; }
+impl Message for Count { type Return = ()    ; }
+impl Message for Show  { type Return = usize ; }
 
 
-impl Handler< Count > for MyActor
+impl Handler<Count> for MyActor
 {
-	#[async_fn] fn handle( &mut self, _msg: Count )
+	#[ async_fn ] fn handle( &mut self, _msg: Count )
 	{
 		self.count += 1;
+
 		println!( "Received a message." );
 	}
 }
 
-impl Handler< Show > for MyActor
+
+impl Handler<Show> for MyActor
 {
-	#[async_fn] fn handle( &mut self, _msg: Show ) -> usize
+	#[ async_fn ] fn handle( &mut self, _msg: Show ) -> usize
 	{
 		self.count
 	}
 }
 
 
-#[async_std::main]
+
+#[ async_std::main ]
 //
 async fn main() -> Result< (), Box<dyn Error> >
 {
-	let (tx, rx)  = mpsc::channel( 10 );
+	let (tx, rx) = mpsc::channel(10);
+	let rate     = ThrottleRate::new( 1, Duration::from_secs(1) );
+	let pool     = ThrottlePool::new( rate );
+	let rx       = rx.throttle( pool );
 
-	let rate = ThrottleRate::new( 1, Duration::from_secs(1) );
-	let pool = ThrottlePool::new( rate );
-	let rx   = rx.throttle( pool );
 
-	let (mut addr, mb_handle) = Addr::builder( "Throttled" )
-		.channel( tx, rx )
-		.spawn_handle( MyActor{ count: 0 }, &AsyncStd )?
-	;
+	let (mut addr, mb_handle) =
+
+		Addr::builder( "Throttled" ).channel( tx, rx ).spawn_handle( MyActor { count: 0 }, &AsyncStd )?;
 
 
 	for _ in 0..10

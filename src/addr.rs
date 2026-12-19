@@ -1,4 +1,4 @@
-use crate::{ import::*, ActorBuilder, ActorInfo, ChanSender, StrongCount, WeakAddr, addr_inner::*, error::* };
+use crate::{ import::*, addr_inner::*, error::*, ActorBuilder, ActorInfo, ChanSender, StrongCount, WeakAddr };
 
 
 /// Reference implementation of [`thespis::Address<M>`](thespis::Address).
@@ -9,7 +9,7 @@ use crate::{ import::*, ActorBuilder, ActorInfo, ChanSender, StrongCount, WeakAd
 //
 pub struct Addr<A: 'static>
 {
-	inner: AddrInner<A> ,
+	inner: AddrInner<A>,
 }
 
 
@@ -18,14 +18,10 @@ impl<A: 'static> Clone for Addr<A>
 	fn clone( &self ) -> Self
 	{
 		let _s = self.info().span().entered();
+
 		trace!( "CREATE (clone) Addr id:{}", self.info().id() );
-
 		self.inner.strong.lock().expect( "Mutex<StrongCount> poisoned" ).increment();
-
-		Self
-		{
-			inner: self.inner.clone() ,
-		}
+		Self { inner: self.inner.clone() }
 	}
 }
 
@@ -40,8 +36,8 @@ impl<A> PartialEq for Addr<A>
 	}
 }
 
-impl<A> Eq for Addr<A>{}
 
+impl<A> Eq for Addr<A> {}
 
 
 impl<A> fmt::Debug for Addr<A>
@@ -50,8 +46,8 @@ impl<A> fmt::Debug for Addr<A>
 	{
 		let name = match self.name().is_empty()
 		{
-			true  => String::new(),
-			false => format!( ", {}", self.name() )
+			true  => String::new()                  ,
+			false => format!( ", {}", self.name() ) ,
 		};
 
 		write!
@@ -90,16 +86,15 @@ impl<A: 'static> Addr<A>
 	// addresses after the mailbox has closed. Now the only way to make your first Addr is
 	// through [`Mailbox::addr`](crate::Mailbox::addr).
 	//
-	pub(crate) fn new( tx: ChanSender<A>, info: Arc<ActorInfo>, strong: Arc<Mutex<StrongCount>> ) -> Self
+	pub(crate) fn new( tx: ChanSender<A>, info: Arc<ActorInfo>, strong: Arc< Mutex<StrongCount> > ) -> Self
 	{
 		strong.lock().expect( "Mutex<StrongCount> poisoned" ).increment();
 
 		let inner = AddrInner::new( tx, info, strong );
+		let _s    = inner.span().entered();
 
-		let _s = inner.span().entered();
 		trace!( "CREATE Addr id:{}", inner.id() );
-
-		Self{ inner }
+		Self { inner }
 	}
 
 
@@ -134,9 +129,16 @@ impl<A: 'static> Drop for Addr<A>
 	fn drop( &mut self )
 	{
 		let _s = self.info().span().entered();
+
 		trace!( "DROP Addr id:{}", self.info().id() );
 
-		self.inner.strong.lock().expect( "Mutex<StrongCount> poisoned" ).decrement();
+		self
+
+			.inner
+			.strong
+			.lock()
+			.expect( "Mutex<StrongCount> poisoned" )
+			.decrement();
 	}
 }
 
@@ -144,15 +146,14 @@ impl<A: 'static> Drop for Addr<A>
 
 impl<A, M> Address<M> for Addr<A>
 
-	where  A: Handler<M> + 'static ,
-	       M: Message              ,
+	where A: Handler<M> + 'static ,
+	      M: Message              ,
 
 {
 	fn call( &mut self, msg: M ) -> Return<'_, ThesRes< <M as Message>::Return >>
 	{
-		self.inner.call( msg )
+		self.inner.call(msg)
 	}
-
 
 
 	fn clone_box( &self ) -> BoxAddress<M, ThesErr>
@@ -160,6 +161,7 @@ impl<A, M> Address<M> for Addr<A>
 		Box::new( self.clone() )
 	}
 }
+
 
 
 impl<A> Identify for Addr<A>
@@ -174,6 +176,7 @@ impl<A> Identify for Addr<A>
 	{
 		self.inner.id()
 	}
+
 
 	fn name( &self ) -> Arc<str>
 	{
@@ -191,38 +194,41 @@ impl<A, M> Sink<M> for Addr<A>
 {
 	type Error = ThesErr;
 
-	fn poll_ready( mut self: Pin<&mut Self>, cx: &mut TaskContext<'_> ) -> Poll<Result<(), Self::Error>>
+
+	fn poll_ready( mut self: Pin<&mut Self>, cx: &mut TaskContext<'_> ) -> Poll< Result<(), Self::Error> >
 	{
-		Pin::new( &mut self.inner ).poll_ready( cx )
+		Pin::new( &mut self.inner ).poll_ready(cx)
 	}
 
 
 	fn start_send( mut self: Pin<&mut Self>, msg: M ) -> Result<(), Self::Error>
 	{
-		Pin::new( &mut self.inner ).start_send( msg )
+		Pin::new( &mut self.inner ).start_send(msg)
 	}
 
 
-	fn poll_flush( mut self: Pin<&mut Self>, cx: &mut TaskContext<'_> ) -> Poll<Result<(), Self::Error>>
+	fn poll_flush( mut self: Pin<&mut Self>, cx: &mut TaskContext<'_> ) -> Poll< Result<(), Self::Error> >
 	{
-		Pin::new( &mut self.inner ).poll_flush( cx )
+		Pin::new( &mut self.inner ).poll_flush(cx)
 	}
 
 
 	/// This is a no-op. The address can only really close when dropped. Close has no meaning before that.
 	//
-	fn poll_close( mut self: Pin<&mut Self>, cx: &mut TaskContext<'_> ) -> Poll<Result<(), Self::Error>>
+	fn poll_close( mut self: Pin<&mut Self>, cx: &mut TaskContext<'_> ) -> Poll< Result<(), Self::Error> >
 	{
-		Pin::new( &mut self.inner ).poll_flush( cx )
+		Pin::new( &mut self.inner ).poll_flush(cx)
 	}
 }
+
 
 
 impl<A> TryFrom< AddrInner<A> > for Addr<A>
 {
 	type Error = ThesErr;
 
-	fn try_from( inner: AddrInner<A> ) -> Result< Self, ThesErr >
+
+	fn try_from( inner: AddrInner<A> ) -> Result<Self, ThesErr>
 	{
 		let strong = inner.strong.lock().expect( "Mutex<StrongCount> poisoned" );
 
@@ -230,15 +236,15 @@ impl<A> TryFrom< AddrInner<A> > for Addr<A>
 		//
 		if strong.count() == 0
 		{
-			Err( ThesErr::MailboxClosed{ info: inner.info, src: None } )
+			Err( ThesErr::MailboxClosed { info: inner.info, src: None } )
 		}
 
 		else
 		{
 			strong.increment();
-			drop(strong);
+			drop( strong );
 
-			Ok( Self{ inner } )
+			Ok( Self { inner } )
 		}
 	}
 }

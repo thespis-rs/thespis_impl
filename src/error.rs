@@ -1,8 +1,10 @@
 use crate::{ import::*, ActorInfo, DynError };
 
+
 /// Result which has a ThesErr as error type.
 //
 pub type ThesRes<T> = Result<T, ThesErr>;
+
 
 /// Errors that can happen in thespis_impl.
 //
@@ -20,7 +22,6 @@ pub enum ThesErr
 		info: Arc<ActorInfo>,
 	},
 
-
 	/// You try to use a mailbox that is already closed. The mailbox can be closed by dropping all
 	/// strong addresses to it or by dropping the future that is running it.
 	///
@@ -35,9 +36,8 @@ pub enum ThesErr
 
 		/// Source error.
 		//
-		src : Option<DynError>,
+		src: Option<DynError>,
 	},
-
 
 	// /// The mailbox cannot take more messages right now. This only happens on
 	// /// try_send on a future channel. For the moment there is no try_send in thespis.
@@ -50,8 +50,6 @@ pub enum ThesErr
 	// 	//
 	// 	actor: ActorInfo
 	// },
-
-
 	/// Failed to spawn the mailbox.
 	//
 	Spawn
@@ -62,9 +60,10 @@ pub enum ThesErr
 
 		/// Source error.
 		//
-		src : SpawnError,
-	}
+		src: SpawnError,
+	},
 }
+
 
 
 impl ThesErr
@@ -75,26 +74,38 @@ impl ThesErr
 	{
 		match self
 		{
-			Self::ActorStoppedBeforeResponse { info, .. } => info,
-			Self::MailboxClosed              { info, .. } => info,
-			Self::Spawn                      { info, .. } => info,
+			Self::ActorStoppedBeforeResponse { info, .. } => info ,
+			Self::MailboxClosed              { info, .. } => info ,
+			Self::Spawn                      { info, .. } => info ,
 		}
 	}
 }
+
 
 
 impl Error for ThesErr
 {
-	fn source( &self ) -> Option< &(dyn Error + 'static) >
+	fn source( &self ) -> Option<&(dyn Error + 'static)>
 	{
 		match &self
 		{
-			Self::ActorStoppedBeforeResponse {      .. } => None ,
-			Self::MailboxClosed              { src, .. } => src.as_ref().map(|e| {let a: &(dyn Error + 'static) = e.as_ref(); a}  ) ,
-			Self::Spawn                      { src, .. } => Some(src) ,
+			Self::ActorStoppedBeforeResponse { .. } => None,
+
+			Self::MailboxClosed { src, .. } =>
+			{
+				src.as_ref().map( |e|
+				{
+					let a: &(dyn Error + 'static) = e.as_ref();
+
+					a
+				})
+			}
+
+			Self::Spawn { src, .. } => Some(src)
 		}
 	}
 }
+
 
 
 impl fmt::Display for ThesErr
@@ -103,20 +114,26 @@ impl fmt::Display for ThesErr
 	{
 		match &self
 		{
-			ThesErr::ActorStoppedBeforeResponse{ info, .. } =>
+			ThesErr::ActorStoppedBeforeResponse { info, .. } =>
+			{
+				write!
+				(
+					f,
+					"The mailbox was closed before the result of the computation got returned upon `call`. For actor: {}",
+					info
+				)
+			}
 
-				write!( f, "The mailbox was closed before the result of the computation got returned upon `call`. For actor: {}", info ),
+			ThesErr::MailboxClosed { info, .. } =>
+			{
+				write!( f, "You try to use a mailbox that is already closed. For actor: {}", info )
+			}
 
-			ThesErr::MailboxClosed{ info, .. } =>
-
-				write!( f, "You try to use a mailbox that is already closed. For actor: {}", info ),
-
-			ThesErr::Spawn{ info, .. } =>
-
-				write!( f, "Failed to spawn the mailbox for actor: {}", info ),
+			ThesErr::Spawn { info, .. } => write!( f, "Failed to spawn the mailbox for actor: {}", info )
 		}
 	}
 }
+
 
 
 impl PartialEq for ThesErr
@@ -128,5 +145,5 @@ impl PartialEq for ThesErr
 	}
 }
 
-impl Eq for ThesErr {}
 
+impl Eq for ThesErr {}

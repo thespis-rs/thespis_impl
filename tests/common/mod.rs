@@ -1,4 +1,4 @@
-#![allow(dead_code)]
+#![ allow( dead_code ) ]
 
 pub mod actors;
 
@@ -7,13 +7,14 @@ pub mod import
 {
 	pub use
 	{
-		futures         :: { future::{ FutureExt }, stream, SinkExt, StreamExt, task::{ Spawn, SpawnExt }, channel::* } ,
-		thespis         :: { * } ,
-		thespis_impl    :: { * } ,
-		tracing         :: { trace, error_span } ,
-		std             :: { marker::PhantomData, error::Error, sync::{ Arc, Mutex, atomic::Ordering::SeqCst }, num::NonZeroUsize } ,
-		async_executors :: { * } ,
-		tracing_futures::Instrument,
+		async_executors :: { *                                                                                    } ,
+		futures         :: { channel::*, future::FutureExt, stream, task::{ Spawn, SpawnExt }, SinkExt, StreamExt } ,
+		std             :: { error::Error, marker::PhantomData, num::NonZeroUsize                                 } ,
+		std             :: { sync::{ atomic::Ordering::SeqCst, Arc, Mutex }                                       } ,
+		thespis         :: { *                                                                                    } ,
+		thespis_impl    :: { *                                                                                    } ,
+		tracing         :: { error_span, trace                                                                    } ,
+		tracing_futures :: { Instrument                                                                           } ,
 	};
 }
 
@@ -22,7 +23,6 @@ pub fn init_tracing()
 {
 	let _ = tracing_subscriber::fmt::Subscriber::builder()
 
-	   .with_max_level(tracing::Level::TRACE)
-	   .try_init()
-	;
+		.with_max_level( tracing::Level::TRACE )
+		.try_init();
 }

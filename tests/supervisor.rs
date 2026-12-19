@@ -5,27 +5,28 @@
 //
 #![ cfg(not( target_arch = "wasm32" )) ]
 
-
 mod common;
 
-use
+use common::import::*;
+
+
+#[ derive( Actor ) ]
+//
+struct Counter;
+
+
+struct Add( usize );
+
+
+impl Message for Add
 {
-	common::import::*,
-};
+	type Return = usize;
+}
 
 
-
-#[ derive( Actor ) ] struct Counter;
-
-struct Add(usize);
-
-
-impl Message for Add  { type Return = usize; }
-
-
-impl Handler< Add > for Counter
+impl Handler<Add> for Counter
 {
-	#[async_fn] fn handle( &mut self, msg: Add ) -> usize
+	#[ async_fn ] fn handle( &mut self, msg: Add ) -> usize
 	{
 		if msg.0 % 2 == 0 { panic!(); }
 
@@ -37,12 +38,18 @@ impl Handler< Add > for Counter
 // Actor that can supervise other actors. It will start the actor for the first time
 // if it's not already started.
 //
-#[ derive( Actor ) ] struct Supervisor { /*self_addr: Addr<Self>,*/ exec: Box< dyn Spawn + Send> }
+#[ derive( Actor ) ]
+//
+struct Supervisor
+{
+	/*self_addr: Addr<Self>,*/ exec: Box<dyn Spawn + Send>,
+}
+
 
 struct Supervise<A: Actor>
 {
-	inbox : Option< JoinHandle<MailboxEnd<A>> > ,
-	create: Box< dyn FnMut() ->A + Send >            ,
+	inbox : Option<JoinHandle< MailboxEnd<A> >> ,
+	create: Box< dyn FnMut() -> A + Send >      ,
 }
 
 
@@ -50,32 +57,44 @@ struct Supervise<A: Actor>
 //
 impl<A: Actor + Send> std::panic::UnwindSafe for Supervise<A> {}
 
-impl<A: Actor + Send> Message for Supervise<A> { type Return = Option< Addr<A> >; }
+
+impl<A: Actor + Send> Message for Supervise<A>
+{
+	type Return = Option< Addr<A> >;
+}
+
 
 
 impl<A: Actor + Send> Handler< Supervise<A> > for Supervisor
 {
-	#[async_fn] fn handle( &mut self, mut actor: Supervise<A> ) -> Option< Addr<A> >
+	#[ async_fn ] fn handle( &mut self, mut actor: Supervise<A> ) -> Option< Addr<A> >
 	{
 		let mut addr = None;
 
+
 		let mut mb_handle = if actor.inbox.is_none()
 		{
-			let (addr_new, mb_handle) = Addr::builder( "supervised" ).spawn_handle( (actor.create)(), &AsyncStd ).unwrap();
+			let (addr_new, mb_handle) = Addr::builder( "supervised" )
 
-			addr = Some(addr_new);
+				.spawn_handle( (actor.create)(), &AsyncStd )
+				.unwrap();
 
+
+			addr = Some( addr_new );
 			mb_handle
 		}
 
-		else { actor.inbox.take().unwrap() };
+		else
+		{
+			actor.inbox.take().unwrap()
+		};
 
 
 		let supervisor = async move
 		{
 			while let MailboxEnd::Mailbox(mb) = mb_handle.await
 			{
-				mb_handle = AsyncStd.spawn_handle( mb.start( (actor.create)() ) ).unwrap();
+				mb_handle = AsyncStd.spawn_handle( mb.start((actor.create)()) ).unwrap();
 			}
 		};
 
@@ -89,28 +108,25 @@ impl<A: Actor + Send> Handler< Supervise<A> > for Supervisor
 
 // Manually supervise
 //
-#[async_std::test]
+#[ async_std::test ]
 //
-async fn supervise() -> Result< (), DynError >
+async fn supervise() -> Result<(), DynError>
 {
-	let (mut addr, mut mb_handle) = Addr::builder( "supervised").spawn_handle( Counter, &AsyncStd )?;
-
+	let (mut addr, mut mb_handle) = Addr::builder( "supervised" ).spawn_handle( Counter, &AsyncStd )?;
 
 	let supervisor = async move
 	{
 		while let MailboxEnd::Mailbox(mb) = mb_handle.await
 		{
-			mb_handle = AsyncStd.spawn_handle( mb.start( Counter ) ).unwrap();
+			mb_handle = AsyncStd.spawn_handle( mb.start(Counter) ).unwrap();
 		}
 	};
 
-
 	AsyncStd.spawn( supervisor )?;
 
-	assert!(matches!( addr.call( Add(10) ).await, Err( ThesErr::ActorStoppedBeforeResponse{..} ) ));
-	assert!(matches!( addr.send( Add(10) ).await, Ok(()) ));
-
-	assert_eq!( addr.call( Add(11) ).await, Ok(11) );
+	assert!( matches!(addr.call(Add(10)).await, Err(ThesErr::ActorStoppedBeforeResponse { .. })) );
+	assert!( matches!(addr.send(Add(10)).await, Ok(())                                         ) );
+	assert_eq!( addr.call(Add(11)).await, Ok(11) );
 
 	Ok(())
 }
@@ -119,24 +135,23 @@ async fn supervise() -> Result< (), DynError >
 
 // Use an actor as supervisor
 //
-#[async_std::test]
+#[ async_std::test ]
 //
-async fn supervisor() -> Result< (), DynError >
+async fn supervisor() -> Result<(), DynError>
 {
-	let mut supervisor = Addr::builder( "supervisor" ).spawn( Supervisor{ exec: Box::new( AsyncStd ) }, &AsyncStd )?;
+	let mut supervisor = Addr::builder( "supervisor" ).spawn( Supervisor { exec: Box::new( AsyncStd ) }, &AsyncStd )?;
 
 	let supervise = Supervise
 	{
-		create: Box::new( || Counter ),
-		inbox: None,
+		create: Box::new( || Counter ) ,
+		inbox : None                   ,
 	};
 
 	let mut addr = supervisor.call( supervise ).await?.unwrap();
 
-	assert!(matches!( addr.call( Add(10) ).await, Err( ThesErr::ActorStoppedBeforeResponse{..} ) ));
-	assert!(matches!( addr.send( Add(10) ).await, Ok(()) ));
-
-	assert_eq!( addr.call( Add(11) ).await, Ok(11) );
+	assert!( matches!(addr.call(Add(10)).await, Err(ThesErr::ActorStoppedBeforeResponse { .. })) );
+	assert!( matches!(addr.send(Add(10)).await, Ok(())                                         ) );
+	assert_eq!( addr.call(Add(11)).await, Ok(11) );
 
 	Ok(())
 }

@@ -22,10 +22,11 @@
 //! check the strong count, and if it should remain alive, register it's waker so the task gets woken
 //! up in case the count goes to zero.
 //!
-use core::task::Waker;
-use crate::{ import::* };
-use futures::task::AtomicWaker;
-use std::sync::atomic::{ AtomicUsize, Ordering };
+use core::task        :: Waker                     ;
+use crate::import     :: *                         ;
+use futures::task     :: AtomicWaker               ;
+use std::sync::atomic :: { AtomicUsize, Ordering } ;
+
 
 #[ derive( Debug, Default ) ]
 //
@@ -34,6 +35,7 @@ struct Inner
 	count: AtomicUsize,
 	waker: AtomicWaker,
 }
+
 
 /// Type that represents an async counter that will keep track of how many `Addr` exist for a mailbox.
 /// This allows to shut down the mailbox when there are only `WeakAddr` left alive.
@@ -44,8 +46,9 @@ struct Inner
 //
 pub(crate) struct StrongCount
 {
-	inner: Arc<Inner>
+	inner: Arc<Inner>,
 }
+
 
 
 impl StrongCount
@@ -57,6 +60,7 @@ impl StrongCount
 		Default::default()
 	}
 
+
 	/// Read the current count.
 	//
 	pub(crate) fn count( &self ) -> usize
@@ -64,12 +68,15 @@ impl StrongCount
 		self.inner.count.load( Ordering::Relaxed )
 	}
 
+
 	/// Increment the count of strong addresses. Returns the old value.
 	//
 	pub(crate) fn increment( &self ) -> usize
 	{
 		self.inner.count.fetch_add( 1, Ordering::Relaxed )
 	}
+
+
 
 	/// Decrement the count of strong addresses.
 	//
@@ -89,6 +96,8 @@ impl StrongCount
 			self.inner.waker.wake();
 		}
 	}
+
+
 
 	/// Register a waker to be woken up when the count reaches zero.
 	//

@@ -2,33 +2,40 @@
 //
 use
 {
-	thespis           :: { *                                     } ,
-	thespis_impl      :: { *                                     } ,
-	std               :: { error::Error                          } ,
-	futures           :: { FutureExt, task::{ SpawnError }       } ,
-	async_executors   :: { AsyncStd, SpawnHandle, SpawnHandleExt } ,
+	async_executors :: { AsyncStd, SpawnHandle, SpawnHandleExt } ,
+	futures         :: { task::SpawnError, FutureExt           } ,
+	std::error      :: { Error                                 } ,
+	thespis         :: { *                                     } ,
+	thespis_impl    :: { *                                     } ,
 };
 
 
 type DynError = Box<dyn Error + Send + Sync>;
 
+
 #[ derive( Actor ) ]
 //
 struct MyActor
 {
-	exec: Box< dyn SpawnHandle<usize> + Send >
+	exec: Box< dyn SpawnHandle<usize> + Send >,
 }
+
 
 struct Ping;
 
-impl Message for Ping {	type Return = Result<usize, SpawnError>; }
+
+impl Message for Ping
+{
+	type Return = Result<usize, SpawnError>;
+}
+
 
 
 impl Handler<Ping> for MyActor
 {
 	// Cannot use the async_fn macro as we want to run part of our method synchronously.
 	//
-	fn handle( &mut self, _msg: Ping ) -> Return<'_, <Ping as Message>::Return >
+	fn handle( &mut self, _msg: Ping ) -> Return< '_, <Ping as Message>::Return >
 	{
 		// If self had properties wrapped in Arc, we could clone them here to pass them
 		// into the future.
@@ -47,7 +54,6 @@ impl Handler<Ping> for MyActor
 		let processing = async move
 		{
 			// do something useful.
-
 			// Return something if you want.
 			//
 			5
@@ -76,8 +82,8 @@ impl Handler<Ping> for MyActor
 		{
 			match result
 			{
-				Ok(handle) => Ok( handle.await ) ,
-				Err(err)   => Err(err)           ,
+				Ok ( handle ) => Ok ( handle.await ) ,
+				Err( err    ) => Err( err          ) ,
 			}
 
 		}.boxed()
@@ -85,12 +91,13 @@ impl Handler<Ping> for MyActor
 }
 
 
-#[async_std::main]
+
+#[ async_std::main ]
 //
-async fn main() -> Result< (), DynError >
+async fn main() -> Result<(), DynError>
 {
-	let actor    = MyActor{ exec: Box::new(AsyncStd) };
-	let mut addr = Addr::builder( "concurrent" ).spawn( actor, &AsyncStd )?;
+	let     actor = MyActor { exec: Box::new( AsyncStd ) };
+	let mut addr  = Addr::builder( "concurrent" ).spawn( actor, &AsyncStd )?;
 
 	// Admittedly, this looks a bit weird. Call is fallible, and it returns a result over
 	// the SpawnError, since the handler needs to spawn and spawning is fallible.

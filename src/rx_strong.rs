@@ -10,9 +10,10 @@ use crate::{ import::*, BoxEnvelope, ChanReceiver, StrongCount };
 //
 pub(crate) struct RxStrong<A>
 {
-	rx   : ChanReceiver<A>,
-	count: Arc<Mutex< StrongCount >>,
+	rx   : ChanReceiver< A                  > ,
+	count: Arc         < Mutex<StrongCount> > ,
 }
+
 
 
 impl<A> RxStrong<A>
@@ -22,40 +23,39 @@ impl<A> RxStrong<A>
 	//
 	pub(crate) fn new( rx: ChanReceiver<A> ) -> Self
 	{
-		let count = Arc::new( Mutex::new( StrongCount::new() ) );
-		Self{ rx, count }
+		let count = Arc::new( Mutex::new(StrongCount::new()) );
+
+		Self { rx, count }
 	}
 
 
 	/// Access the strong count.
 	//
-	pub(crate) fn count( &self ) -> Arc<Mutex< StrongCount >>
+	pub(crate) fn count( &self ) -> Arc< Mutex<StrongCount> >
 	{
 		self.count.clone()
 	}
 }
 
 
+
 impl<A> Stream for RxStrong<A>
 {
 	type Item = BoxEnvelope<A>;
+
 
 	fn poll_next( mut self: Pin<&mut Self>, cx: &mut TaskContext<'_> ) -> Poll< Option<Self::Item> >
 	{
 		trace!( "RxStrong polled" );
 
-		match Pin::new( &mut self.rx ).poll_next( cx )
+		match Pin::new( &mut self.rx ).poll_next(cx)
 		{
 			Poll::Pending =>
 			{
 				trace!( "RxStrong: inner channel returned Pending" );
-
 				let count = self.count.lock().expect( "Mutex<StrongCount> poisoned" );
 
-				if count.count() == 0
-				{
-					Poll::Ready( None )
-				}
+				if count.count() == 0 { Poll::Ready( None ) }
 
 				else
 				{
@@ -71,11 +71,13 @@ impl<A> Stream for RxStrong<A>
 			//
 			x =>
 			{
-				trace!( "RxStrong: inner channel returned Poll::Ready(Some(_)): {}", matches!( x, Poll::Ready(Some(_)) ) );
+				trace!( "RxStrong: inner channel returned Poll::Ready(Some(_)): {}", matches!(x, Poll::Ready(Some(_))) );
 				x
 			}
 		}
 	}
+
+
 
 	fn size_hint( &self ) -> (usize, Option<usize>)
 	{
@@ -84,12 +86,14 @@ impl<A> Stream for RxStrong<A>
 }
 
 
+
 impl<A> fmt::Debug for RxStrong<A>
 {
 	fn fmt( &self, fmt: &mut fmt::Formatter<'_> ) -> fmt::Result
 	{
 		fmt.debug_struct( "RxStrong<A>" )
-		   .field( "count", &self.count )
-		   .finish()
+
+			.field( "count", &self.count )
+			.finish()
 	}
 }

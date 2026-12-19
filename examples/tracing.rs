@@ -8,11 +8,11 @@
 //!
 use
 {
-	thespis           :: { *            } ,
-	thespis_impl      :: { *            } ,
-	async_executors   :: { AsyncStd     } ,
-	std               :: { error::Error } ,
-	tracing           :: { *            } ,
+	async_executors :: AsyncStd ,
+	std::error      :: Error    ,
+	thespis         :: *        ,
+	thespis_impl    :: *        ,
+	tracing         :: *        ,
 };
 
 
@@ -37,13 +37,13 @@ impl Message for Ping
 }
 
 
-impl Handler< Ping > for MyActor
+impl Handler<Ping> for MyActor
 {
 	// This macro does something similar to `async-trait`, but much simpler,
 	// and compatible with a hand written version. Look at the desugar example
 	// to see the manual equivalent.
 	//
-	#[async_fn]	fn handle( &mut self, _msg: Ping ) -> &'static str
+	#[ async_fn ] fn handle( &mut self, _msg: Ping ) -> &'static str
 	{
 		info!( "Hi from MyActor" );
 		"pong"
@@ -51,18 +51,18 @@ impl Handler< Ping > for MyActor
 }
 
 
-#[async_std::main]
+
+#[ async_std::main ]
 //
 async fn main() -> Result< (), Box<dyn Error> >
 {
 	tracing_subscriber::fmt::Subscriber::builder()
-
 		// .with_timer( tracing_subscriber::fmt::time::ChronoLocal::rfc3339() )
-	   // .with_max_level(tracing::Level::TRACE)
-	   // .json() // use json format if you want a nicer view on tracing_prism
-	   .with_env_filter( "trace,polling=warn,async_io=warn,async_std::warn" )
-	   .init()
-	;
+		// .with_max_level(tracing::Level::TRACE)
+		// .json() // use json format if you want a nicer view on tracing_prism
+
+		.with_env_filter( "trace,polling=warn,async_io=warn,async_std::warn" )
+		.init();
 
 
 	// This is a convenience API for creating and starting an actor. For a
@@ -81,7 +81,7 @@ async fn main() -> Result< (), Box<dyn Error> >
 	assert_eq!( "pong", result  );
 	assert_eq!( "pong", result2 );
 
-	dbg!( result );
+	dbg!( result  );
 	dbg!( result2 );
 
 	Ok(())

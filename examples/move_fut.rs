@@ -2,18 +2,17 @@
 //
 use
 {
-	std               :: { thread               } ,
+	futures::executor :: { block_on, ThreadPool } ,
+	std               :: { error::Error, thread } ,
 	thespis           :: { *                    } ,
 	thespis_impl      :: { *                    } ,
-	futures::executor :: { block_on, ThreadPool } ,
-	std               :: { error::Error         } ,
 };
-
 
 
 #[ derive( Actor ) ]
 //
 struct MyActor;
+
 
 struct Ping( String );
 
@@ -24,16 +23,17 @@ impl Message for Ping
 }
 
 
-impl Handler< Ping > for MyActor
+impl Handler<Ping> for MyActor
 {
-	#[async_fn] fn handle( &mut self, _msg: Ping ) -> String
+	#[ async_fn ] fn handle( &mut self, _msg: Ping ) -> String
 	{
 		"pong".into()
 	}
 }
 
 
-#[async_std::main]
+
+#[ async_std::main ]
 //
 async fn main() -> Result< (), Box<dyn Error> >
 {
@@ -46,7 +46,11 @@ async fn main() -> Result< (), Box<dyn Error> >
 	//
 	// let call = addr.call( Ping( "ping".into() ) );
 	//
-	let call = async move { addr.call( Ping( "ping".into() ) ).await };
+	let call = async move
+	{
+		addr.call( Ping("ping".into()) ).await
+	};
+
 
 	let handle = thread::spawn( move ||
 	{
@@ -55,9 +59,11 @@ async fn main() -> Result< (), Box<dyn Error> >
 			let result = call.await.expect( "Call failed" );
 
 			assert_eq!( "pong".to_string(), result );
+
 			dbg!( result );
 		});
 	});
+
 
 	handle.join().unwrap();
 

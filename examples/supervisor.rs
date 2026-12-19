@@ -5,29 +5,35 @@
 //!
 use
 {
+	async_executors :: { AsyncStd, JoinHandle, SpawnHandleExt } ,
+	futures::task   :: { Spawn, SpawnExt                      } ,
+	std::error      :: { Error                                } ,
 	thespis         :: { *                                    } ,
 	thespis_impl    :: { *                                    } ,
 	tracing         :: { *                                    } ,
-	futures::task   :: { Spawn, SpawnExt                      } ,
-	std             :: { error::Error                         } ,
-	async_executors :: { AsyncStd, JoinHandle, SpawnHandleExt } ,
 };
 
 
-#[ derive( Actor ) ] struct Counter;
+#[ derive( Actor ) ]
+//
+struct Counter;
 
-struct Add(usize);
+
+struct Add( usize );
 
 
-impl Message for Add  { type Return = usize; }
+impl Message for Add
+{
+	type Return = usize;
+}
 
 
 // This is a silly actor, if you send it an even number, it panics.
 // Otherwise it returns your number to you.
 //
-impl Handler< Add > for Counter
+impl Handler<Add> for Counter
 {
-	#[async_fn] fn handle( &mut self, msg: Add ) -> usize
+	#[ async_fn ] fn handle( &mut self, msg: Add ) -> usize
 	{
 		if msg.0 % 2 == 0 { panic!(); }
 
@@ -48,7 +54,7 @@ struct Supervisor
 	// crate to tie all these subtasks to the lifetime of the supervisor and prevent them from
 	// getting orphaned.
 	//
-	exec: Box<dyn Spawn + Send>
+	exec: Box<dyn Spawn + Send>,
 }
 
 
@@ -56,16 +62,18 @@ struct Supervisor
 //
 struct Supervise<A: Actor>
 {
-	mailbox : Option< JoinHandle<MailboxEnd<A>> > ,
+	mailbox: Option<JoinHandle< MailboxEnd<A> >>,
 
 	// A closure that knows how to instantiate the supervised actor.
 	//
-	create: Box< dyn FnMut() ->A + Send > ,
+	create: Box< dyn FnMut() -> A + Send >,
 }
+
 
 // https://github.com/rust-lang/futures-rs/issues/2211
 //
 impl<A: Actor + Send> std::panic::UnwindSafe for Supervise<A> {}
+
 
 impl<A: Actor + Send> Message for Supervise<A>
 {
@@ -73,28 +81,33 @@ impl<A: Actor + Send> Message for Supervise<A>
 }
 
 
+
 // Note how the actor type is a generic parameter, so this supervisor works for
 // actors of any type.
 //
 impl<A: Actor + Send> Handler< Supervise<A> > for Supervisor
 {
-	#[async_fn] fn handle( &mut self, mut actor: Supervise<A> ) -> Option< Addr<A> >
+	#[ async_fn ] fn handle( &mut self, mut actor: Supervise<A> ) -> Option< Addr<A> >
 	{
 		let mut addr = None;
+
 
 		let mut mb_handle = if actor.mailbox.is_none()
 		{
 			let (addr_new, mb_handle) = Addr::builder( "supervised" )
+
 				.spawn_handle( (actor.create)(), &AsyncStd )
-				.unwrap()
-			;
+				.unwrap();
 
-			addr = Some(addr_new);
 
+			addr = Some( addr_new );
 			mb_handle
 		}
 
-		else { actor.mailbox.take().unwrap() };
+		else
+		{
+			actor.mailbox.take().unwrap()
+		};
 
 
 		let supervisor = async move
@@ -106,10 +119,9 @@ impl<A: Actor + Send> Handler< Supervise<A> > for Supervisor
 			//
 			while let MailboxEnd::Mailbox(mb) = mb_handle.await
 			{
-				mb_handle = AsyncStd.spawn_handle( mb.start( (actor.create)() ) ).unwrap();
+				mb_handle = AsyncStd.spawn_handle( mb.start((actor.create)()) ).unwrap();
 			}
 		};
-
 
 		// If you don't want these tasks to become orphaned and run off into the void, use a nursery
 		// from the async_nursery crate to manage the joinhandles and guarantee cleanup in case this
@@ -122,20 +134,18 @@ impl<A: Actor + Send> Handler< Supervise<A> > for Supervisor
 }
 
 
-#[async_std::main]
+
+#[ async_std::main ]
 //
 async fn main() -> Result< (), Box<dyn Error> >
 {
 	tracing_subscriber::fmt::Subscriber::builder()
 
-	   .with_max_level( Level::DEBUG )
-	   .init()
-	;
+		.with_max_level( Level::DEBUG )
+		.init();
 
-	let mut supervisor = Addr::builder( "supervisor" )
-		.spawn( Supervisor{ exec: Box::new( AsyncStd ) }, &AsyncStd )?
-	;
 
+	let mut supervisor = Addr::builder( "supervisor" ).spawn( Supervisor { exec: Box::new( AsyncStd ) }, &AsyncStd )?;
 
 	// Here we use a closure to create new actors, but if you don't need to capture
 	// anything from the environment you might as well just implement `Default` for
@@ -147,22 +157,17 @@ async fn main() -> Result< (), Box<dyn Error> >
 		Counter
 	});
 
-	let supervise = Supervise
-	{
-		create,
-		mailbox: None,
-	};
-
-	let mut addr = supervisor.call( supervise ).await?.unwrap();
+	let     supervise = Supervise { create, mailbox: None };
+	let mut addr      = supervisor.call( supervise ).await?.unwrap();
 
 	// Both of these will make the actor panic:
 	//
-	assert!(matches!( addr.call( Add(10) ).await, Err( ThesErr::ActorStoppedBeforeResponse{..} ) ));
-	assert!(matches!( addr.send( Add(10) ).await, Ok(()) ));
+	assert!( matches!(addr.call(Add(10)).await, Err(ThesErr::ActorStoppedBeforeResponse { .. })) );
+	assert!( matches!(addr.send(Add(10)).await, Ok(())                                         ) );
 
 	// Yet, our actor is still responding.
 	//
-	assert_eq!( addr.call( Add(11) ).await, Ok(11) );
+	assert_eq!( addr.call(Add(11)).await, Ok(11) );
 
 	Ok(())
 }

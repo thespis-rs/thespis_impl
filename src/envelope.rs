@@ -33,7 +33,6 @@ pub(crate) struct SendEnvelope<M> where M: Message
 }
 
 
-
 impl<M> SendEnvelope<M> where M: Message
 {
 	pub(crate) fn new( msg: M ) -> Self
@@ -46,23 +45,21 @@ impl<M> SendEnvelope<M> where M: Message
 
 impl<A, M> Envelope<A> for SendEnvelope<M>
 
-	where  A: Handler<M>,
-			 M: Message   ,
+	where A: Handler<M> ,
+	      M: Message    ,
 
 {
 	fn handle( self: Box<Self>, actor: &mut A ) -> Return<'_, ()>
 	{
-		< A as Handler<M> >::handle( actor, self.msg )
-
-			.map( |_|() )
-			.boxed()
+		<A as Handler<M>>::handle( actor, self.msg ).map( |_| () ).boxed()
 	}
+
 
 	fn handle_local( self: Box<Self>, actor: &mut A ) -> ReturnNoSend<'_, ()>
 	{
-		< A as Handler<M> >::handle_local( actor, self.msg )
+		<A as Handler<M>>::handle_local( actor, self.msg )
 
-			.map( |_|() )
+			.map( |_| () )
 			.boxed_local()
 	}
 }
@@ -75,43 +72,38 @@ pub(crate) struct CallEnvelope<M> where M: Message
 {
 	// must remain private because of unsafe Sync impl.
 	//
-	msg : M,
-	addr: OneSender< M::Return >,
+	msg : M                    ,
+	addr: OneSender<M::Return> ,
 }
-
 
 
 impl<M> CallEnvelope<M> where M: Message
 {
-	pub(crate) fn new( msg: M, addr: OneSender< M::Return > ) -> Self
+	pub(crate) fn new( msg: M, addr: OneSender<M::Return> ) -> Self
 	{
 		Self { msg, addr }
 	}
 }
 
 
+
 impl<A, M> Envelope<A> for CallEnvelope<M>
 
 	where M: Message    ,
 	      A: Handler<M> ,
+
 {
 	fn handle( self: Box<Self>, actor: &mut A ) -> Return<'_, ()>
 	{
 		let CallEnvelope { msg, addr } = *self;
-
-		let fut = < A as Handler<M> >::handle( actor, msg );
-
+		let fut                        = <A as Handler<M>>::handle( actor, msg );
 
 		async move
 		{
 			// trace!( "Send from envelope" );
-
 			// Send the result back to the address.
 			//
-			if addr.send( fut.await ).is_err()
-			{
-				debug!( "failed to send from envelope, Addr already dropped?" );
-			}
+			if addr.send( fut.await ).is_err() { debug!( "failed to send from envelope, Addr already dropped?" ); }
 
 		}.boxed()
 	}
@@ -120,24 +112,19 @@ impl<A, M> Envelope<A> for CallEnvelope<M>
 	fn handle_local( self: Box<Self>, actor: &mut A ) -> ReturnNoSend<'_, ()>
 	{
 		let CallEnvelope { msg, addr } = *self;
-
-		let fut = < A as Handler<M> >::handle_local( actor, msg );
-
+		let fut                        = <A as Handler<M>>::handle_local( actor, msg );
 
 		async move
 		{
 			// trace!( "Send from envelope" );
-
 			// Send the result back to the address.
 			//
-			if addr.send( fut.await ).is_err()
-			{
-				debug!( "failed to send from envelope, Addr already dropped?" );
-			}
+			if addr.send( fut.await ).is_err() { debug!( "failed to send from envelope, Addr already dropped?" ); }
 
 		}.boxed_local()
 	}
 }
+
 
 
 impl<A> fmt::Debug for BoxEnvelope<A>

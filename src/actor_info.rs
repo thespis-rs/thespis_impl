@@ -1,7 +1,6 @@
 use crate::import::*;
 
 
-
 /// Information about an actor, id, name and type_name. It implements [`Identify`].
 /// Can also generate a span for tracing.
 //
@@ -15,18 +14,14 @@ pub struct ActorInfo
 }
 
 
+
 impl ActorInfo
 {
 	/// Setup actor information.
 	//
 	pub(crate) fn new<A>( id: usize, name: Arc<str> ) -> Self
 	{
-		Self
-		{
-			id                               ,
-			name                             ,
-			type_name: Self::gen_name::<A>() ,
-		}
+		Self { id, name, type_name: Self::gen_name::<A>() }
 	}
 
 
@@ -38,8 +33,8 @@ impl ActorInfo
 
 		match name.split( "::" ).last()
 		{
-			Some(t) => t.to_string(),
-			None    => name.to_string(),
+			Some(t) => t    .to_string() ,
+			None    => name .to_string() ,
 		}
 	}
 
@@ -50,6 +45,7 @@ impl ActorInfo
 	{
 		&self.type_name
 	}
+
 
 
 	/// Obtain a [`tracing::Span`] identifying the actor with it's id and it's name if it has one.
@@ -63,7 +59,13 @@ impl ActorInfo
 
 		else
 		{
-			trace_span!( "actor", id = self.id, "type" = self.type_name(), a_name = self.name.as_ref() )
+			trace_span!
+			(
+				"actor"                     ,
+				id     = self.id            ,
+				"type" = self.type_name()   ,
+				a_name = self.name.as_ref() ,
+			)
 		}
 	}
 }
@@ -77,12 +79,12 @@ impl Identify for ActorInfo
 		self.id
 	}
 
+
 	fn name( &self ) -> Arc<str>
 	{
 		self.name.clone()
 	}
 }
-
 
 
 impl From<ActorInfo> for String
@@ -94,7 +96,8 @@ impl From<ActorInfo> for String
 }
 
 
-impl fmt::Display for ActorInfo 
+
+impl fmt::Display for ActorInfo
 {
 	fn fmt( &self, f: &mut fmt::Formatter<'_> ) -> fmt::Result
 	{

@@ -1,4 +1,5 @@
-use crate::{ import::*, BoxEnvelope, ChanSender, ChanReceiver, CloneSinkExt, Addr, ThesErr, Mailbox, MailboxEnd };
+use crate::{ import::*, Addr, BoxEnvelope, ChanReceiver, ChanSender, CloneSinkExt, Mailbox, MailboxEnd, ThesErr };
+
 
 /// Default buffer size for bounded channel between Addr and Mailbox.
 //
@@ -45,8 +46,9 @@ pub struct ActorBuilder<A>
 	tx     : Option< ChanSender  <A> > ,
 	rx     : Option< ChanReceiver<A> > ,
 	bounded: Option< usize           > ,
-	name   : Arc<str>                  ,
+	name   : Arc   < str             > ,
 }
+
 
 
 impl<A: 'static> ActorBuilder<A>
@@ -101,18 +103,20 @@ impl<A: 'static> ActorBuilder<A>
 	/// [This example](https://github.com/thespis-rs/thespis_impl/blob/dev/examples/tokio_channel.rs)
 	/// shows how to use tokio channels instead.
 	//
-	pub fn channel<E, TX, RX>( mut self, tx:TX, rx: RX ) -> Self
+	pub fn channel<E, TX, RX>( mut self, tx: TX, rx: RX ) -> Self
 
-		where TX: Sink<BoxEnvelope<A>, Error=E> + Clone + Unpin + Send + 'static,
-		      E : Error + Sync + Send + 'static,
-		      RX: Stream<Item=BoxEnvelope<A>> + Send + Unpin + 'static,
+		where TX: Sink< BoxEnvelope<A>, Error = E > + Clone + Unpin + Send + 'static ,
+		      E : Error + Sync + Send + 'static                                      ,
+		      RX: Stream< Item = BoxEnvelope<A> > + Send + Unpin + 'static           ,
+
 	{
 		debug_assert!( self.bounded == Some( BOUNDED ) );
 
-		self.tx = Some( tx.dyned()   );
-		self.rx = Some( Box::new(rx) );
+		self.tx = Some( tx.dyned()   ) ;
+		self.rx = Some( Box::new(rx) ) ;
 		self
 	}
+
 
 
 	/// Build [`Addr`] and [`Mailbox`]. This does not yet consume an actor and you have to
@@ -130,26 +134,29 @@ impl<A: 'static> ActorBuilder<A>
 			if let Some( bounded ) = self.bounded
 			{
 				let (tx, rx) = futures::channel::mpsc::channel( bounded );
-				self.tx = Some( tx.dyned()   );
-				self.rx = Some( Box::new(rx) );
+
+				self.tx = Some( tx.dyned()   ) ;
+				self.rx = Some( Box::new(rx) ) ;
 			}
 
 			else
 			{
 				let (tx, rx) = futures::channel::mpsc::unbounded();
-				self.tx = Some( tx.dyned()   );
-				self.rx = Some( Box::new(rx) );
+
+				self.tx = Some( tx.dyned()   ) ;
+				self.rx = Some( Box::new(rx) ) ;
 			}
 		}
 
 
-		let rx    = self.rx.unwrap();
-		let mb    = Mailbox::new( self.name, rx );
-		let addr  = mb.addr( self.tx.unwrap() );
+		let rx   = self.rx.unwrap();
+		let mb   = Mailbox::new( self.name, rx );
+		let addr = mb.addr( self.tx.unwrap() );
 
 		(addr, mb)
 	}
 }
+
 
 
 impl<A: Actor + Send> ActorBuilder<A>
@@ -164,14 +171,11 @@ impl<A: Actor + Send> ActorBuilder<A>
 	pub fn spawn( self, actor: A, exec: &dyn Spawn ) -> Result< Addr<A>, ThesErr >
 	{
 		let (addr, mb) = self.build();
-		let fut = mb.start( actor );
+		let fut        = mb.start( actor );
 
-		exec.spawn( fut.map(|_|()) )
+		exec.spawn( fut.map(|_| ()) ).map_err( |src| ThesErr::Spawn { info: addr.info(), src } )?;
 
-			.map_err( |src| ThesErr::Spawn{ info: addr.info(), src } )?
-		;
-
-		Ok(addr)
+		Ok( addr )
 	}
 
 
@@ -188,21 +192,17 @@ impl<A: Actor + Send> ActorBuilder<A>
 	/// - [`MailboxEnd::Actor`] when the mailbox ends naturally. You can create a new mailbox and
 	///   spawn the actor again if you want to re-use it.
 	//
-	#[allow(clippy::type_complexity)] // for return type
-	//
-	pub fn spawn_handle( self, actor: A, exec: & dyn SpawnHandle< MailboxEnd<A> > )
+	#[ allow( clippy::type_complexity ) ] // for return type
+													  //
+	pub fn spawn_handle( self, actor: A, exec: &dyn SpawnHandle< MailboxEnd<A> > )
 
-		-> Result< (Addr<A>, JoinHandle< MailboxEnd<A> >), ThesErr >
+		-> Result<(Addr<A>, JoinHandle< MailboxEnd<A> >), ThesErr>
 	{
 		let (addr, mb) = self.build();
-		let fut = mb.start( actor );
+		let fut        = mb.start( actor );
+		let handle     = exec.spawn_handle(fut).map_err( |src| ThesErr::Spawn { info: addr.info(), src } )?;
 
-		let handle = exec.spawn_handle( fut )
-
-			.map_err( |src| ThesErr::Spawn{ info: addr.info(), src } )?
-		;
-
-		Ok(( addr, handle ))
+		Ok( (addr, handle) )
 	}
 }
 
@@ -215,17 +215,20 @@ impl<A: Actor> ActorBuilder<A>
 	/// If you want more control over stopping the actor, look at [`ActorBuilder::spawn_handle_local`] or
 	/// [`ActorBuilder::build`].
 	//
-	pub fn spawn_local( self, actor: A, exec: & dyn LocalSpawn ) -> Result< Addr<A>, ThesErr >
+	pub fn spawn_local( self, actor: A, exec: &dyn LocalSpawn ) -> Result< Addr<A>, ThesErr >
 	{
 		let (addr, mb) = self.build();
-		let fut = mb.start_local( actor );
+		let fut        = mb.start_local( actor );
 
-		exec.spawn_local( async { fut.await; } )
 
-			.map_err( |src| ThesErr::Spawn{ info: addr.info(), src } )?
-		;
+		exec.spawn_local( async
+		{
+			fut.await;
 
-		Ok(addr)
+		}).map_err( |src| ThesErr::Spawn { info: addr.info(), src } )?;
+
+
+		Ok( addr )
 	}
 
 
@@ -235,24 +238,20 @@ impl<A: Actor> ActorBuilder<A>
 	/// Note that if you drop the [`JoinHandle`] it will stop the actor and drop it unless
 	/// you call [`JoinHandle::detach`] on it.
 	//
-	#[allow(clippy::type_complexity)] // for return type
-	//
-	pub fn spawn_handle_local( self, actor: A, exec: & dyn LocalSpawnHandle< MailboxEnd<A> > )
+	#[ allow( clippy::type_complexity ) ] // for return type
+													  //
+	pub fn spawn_handle_local( self, actor: A, exec: &dyn LocalSpawnHandle< MailboxEnd<A> > )
 
-		-> Result< (Addr<A>, JoinHandle< MailboxEnd<A> >), ThesErr >
-
+		-> Result<(Addr<A>, JoinHandle< MailboxEnd<A> >), ThesErr>
 	{
 		let (addr, mb) = self.build();
-		let fut = mb.start_local( actor );
+		let fut        = mb.start_local( actor );
+		let handle     = exec.spawn_handle_local(fut).map_err( |src| ThesErr::Spawn { info: addr.info(), src } )?;
 
-		let handle = exec.spawn_handle_local( fut )
-
-			.map_err( |src| ThesErr::Spawn{ info: addr.info(), src } )?
-		;
-
-		Ok(( addr, handle ))
+		Ok( (addr, handle) )
 	}
 }
+
 
 
 impl<A> fmt::Debug for ActorBuilder<A>

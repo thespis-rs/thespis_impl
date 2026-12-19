@@ -1,4 +1,4 @@
-use crate::{ import::*, Addr, addr_inner::*, error::*, ActorInfo };
+use crate::{ import::*, addr_inner::*, error::*, ActorInfo, Addr };
 
 
 /// This is an address with similar functionality as [`Addr`], but it does not keep the
@@ -19,12 +19,9 @@ impl<A: 'static> Clone for WeakAddr<A>
 	fn clone( &self ) -> Self
 	{
 		let _s = self.info().span().entered();
-		trace!( "CREATE WeakAddr" );
 
-		Self
-		{
-			inner: self.inner.clone(),
-		}
+		trace!( "CREATE WeakAddr" );
+		Self { inner: self.inner.clone() }
 	}
 }
 
@@ -39,8 +36,8 @@ impl<A> PartialEq for WeakAddr<A>
 	}
 }
 
-impl<A> Eq for WeakAddr<A>{}
 
+impl<A> Eq for WeakAddr<A> {}
 
 
 impl<A> fmt::Debug for WeakAddr<A>
@@ -49,8 +46,8 @@ impl<A> fmt::Debug for WeakAddr<A>
 	{
 		let name = match &self.name().is_empty()
 		{
-			true  => String::new(),
-			false => format!( ", {}", &self.name() )
+			true  => String::new()                   ,
+			false => format!( ", {}", &self.name() ) ,
 		};
 
 		write!
@@ -70,10 +67,16 @@ impl<A> fmt::Display for WeakAddr<A>
 {
 	fn fmt( &self, f: &mut fmt::Formatter<'_> ) -> fmt::Result
 	{
-		write!( f, "{} ({}, {})", self.inner.type_name(), self.id(), &self.name() )
+		write!
+		(
+			f                      ,
+			"{} ({}, {})"          ,
+			self.inner.type_name() ,
+			self.id()              ,
+			&self.name()           ,
+		)
 	}
 }
-
 
 
 
@@ -97,6 +100,8 @@ impl<A: 'static> WeakAddr<A>
 	}
 }
 
+
+
 // For debugging
 //
 impl<A: 'static> Drop for WeakAddr<A>
@@ -104,23 +109,22 @@ impl<A: 'static> Drop for WeakAddr<A>
 	fn drop( &mut self )
 	{
 		let _s = self.info().span().entered();
+
 		trace!( "DROP WeakAddr" );
 	}
 }
 
 
-
 impl<A, M> Address<M> for WeakAddr<A>
 
-	where  A: Handler<M> ,
-	       M: Message            ,
+	where A: Handler<M> ,
+	      M: Message    ,
 
 {
 	fn call( &mut self, msg: M ) -> Return<'_, ThesRes< <M as Message>::Return >>
 	{
-		self.inner.call( msg )
+		self.inner.call(msg)
 	}
-
 
 
 	fn clone_box( &self ) -> BoxAddress<M, ThesErr>
@@ -128,6 +132,7 @@ impl<A, M> Address<M> for WeakAddr<A>
 		Box::new( self.clone() )
 	}
 }
+
 
 
 impl<A> Identify for WeakAddr<A>
@@ -142,6 +147,7 @@ impl<A> Identify for WeakAddr<A>
 	{
 		self.inner.id()
 	}
+
 
 	fn name( &self ) -> Arc<str>
 	{
@@ -159,44 +165,52 @@ impl<A, M> Sink<M> for WeakAddr<A>
 {
 	type Error = ThesErr;
 
-	fn poll_ready( mut self: Pin<&mut Self>, cx: &mut TaskContext<'_> ) -> Poll<Result<(), Self::Error>>
+
+	fn poll_ready( mut self: Pin<&mut Self>, cx: &mut TaskContext<'_> ) -> Poll< Result<(), Self::Error> >
 	{
 		// There are no more strong addresses around, we no longer accept messages.
 		//
 		if self.inner.strong.lock().expect( "Mutex<StrongCount> poisoned" ).count() == 0
 		{
-			return Poll::Ready( Err( ThesErr::MailboxClosed{ info: self.inner.info.clone(), src: None } ) )
+			return Poll::Ready( Err(ThesErr::MailboxClosed
+			{
+				info: self.inner.info.clone() ,
+				src : None                    ,
+			}));
 		}
 
-		Pin::new( &mut self.inner ).poll_ready( cx )
+
+		Pin::new( &mut self.inner ).poll_ready(cx)
 	}
+
 
 
 	fn start_send( mut self: Pin<&mut Self>, msg: M ) -> Result<(), Self::Error>
 	{
-		Pin::new( &mut self.inner ).start_send( msg )
+		Pin::new( &mut self.inner ).start_send(msg)
 	}
 
 
-	fn poll_flush( mut self: Pin<&mut Self>, cx: &mut TaskContext<'_> ) -> Poll<Result<(), Self::Error>>
+	fn poll_flush( mut self: Pin<&mut Self>, cx: &mut TaskContext<'_> ) -> Poll< Result<(), Self::Error> >
 	{
-		Pin::new( &mut self.inner ).poll_flush( cx )
+		Pin::new( &mut self.inner ).poll_flush(cx)
 	}
 
 
 	/// This is a no-op. The address can only really close when dropped. Close has no meaning before that.
 	//
-	fn poll_close( mut self: Pin<&mut Self>, cx: &mut TaskContext<'_> ) -> Poll<Result<(), Self::Error>>
+	fn poll_close( mut self: Pin<&mut Self>, cx: &mut TaskContext<'_> ) -> Poll< Result<(), Self::Error> >
 	{
-		Pin::new( &mut self.inner ).poll_flush( cx )
+		Pin::new( &mut self.inner ).poll_flush(cx)
 	}
 }
+
 
 
 impl<A> From< AddrInner<A> > for WeakAddr<A>
 {
 	fn from( inner: AddrInner<A> ) -> Self
 	{
-		Self{ inner }
+		Self { inner }
 	}
 }

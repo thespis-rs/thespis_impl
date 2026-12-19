@@ -1,10 +1,10 @@
-use crate::{ import::*, Addr, ChanReceiver, RxStrong, ChanSender, ActorInfo };
+use crate::{ import::*, ActorInfo, Addr, ChanReceiver, ChanSender, RxStrong };
 
 
 /// Type returned to you by the mailbox when it ends. Await the JoinHandle returned
 /// by the executor to retrieve this.
 //
-#[ derive(Debug) ]
+#[ derive( Debug ) ]
 //
 pub enum MailboxEnd<A>
 {
@@ -13,14 +13,14 @@ pub enum MailboxEnd<A>
 	/// it being dropped (eg. because it holds addresses to other mailboxes you want to shut down).
 	/// You still need to drop it before it gets cleaned up.
 	//
-	Actor( A ) ,
+	Actor( A ),
 
 	/// When you get the Mailbox variant, your actor panicked. You can use this to supervise your actor.
 	/// This allows you to instantiate a new actor and spawn it on the same mailbox. The message that
 	/// caused the panic will be gone, but other message in the queue will be delivered and all the addresses
 	/// to this mailbox remain valid.
 	//
-	Mailbox( Mailbox<A> ) ,
+	Mailbox( Mailbox<A> ),
 }
 
 
@@ -29,27 +29,26 @@ pub enum MailboxEnd<A>
 //
 pub struct Mailbox<A>
 {
-	rx  : RxStrong<A>    ,
-	info: Arc<ActorInfo> ,
+	rx  : RxStrong< A         > ,
+	info: Arc     < ActorInfo > ,
 }
 
 
 
-impl<A> Mailbox<A> where
+impl<A> Mailbox<A>
 {
 	/// Create a new inbox.
 	//
 	pub fn new( name: impl AsRef<str>, rx: ChanReceiver<A> ) -> Self
 	{
-		static MB_COUNTER: AtomicUsize = AtomicUsize::new( 1 );
+		static MB_COUNTER: AtomicUsize = AtomicUsize::new(1);
 
 		// We don't care for ordering here, as long as it's atomic and no two Actor's
 		// can have the same id.
 		//
-		let id = MB_COUNTER.fetch_add( 1, Ordering::Relaxed );
-
-		let rx = RxStrong::new(rx);
-		let info = Arc::new( ActorInfo::new::<A>( id, name.as_ref().into() ) );
+		let id   = MB_COUNTER.fetch_add( 1, Ordering::Relaxed );
+		let rx   = RxStrong::new(rx);
+		let info = Arc::new( ActorInfo::new::<A>(id, name.as_ref().into()) );
 
 		Self { rx, info }
 	}
@@ -63,12 +62,11 @@ impl<A> Mailbox<A> where
 	}
 
 
-
 	/// Create an `Addr` to send messages to this mailbox.
 	//
 	pub fn addr( &self, tx: ChanSender<A> ) -> Addr<A>
 	{
-		Addr::new( tx, self.info.clone(), RxStrong::count( &self.rx ) )
+		Addr::new( tx, self.info.clone(), RxStrong::count(&self.rx) )
 	}
 }
 
@@ -90,40 +88,41 @@ impl<A> Mailbox<A> where A: Actor
 	/// Warning: if you drop the future returned by this function in order to stop an actor,
 	/// [`Actor::stopped`] will not be called.
 	//
-	pub async fn start( mut self, mut actor: A ) -> MailboxEnd<A>
-
-		where A: Send
+	pub async fn start( mut self, mut actor: A ) -> MailboxEnd<A> where A: Send
 	{
 		let span = self.info.span();
 
 		async
 		{
 			actor.started().await;
+
 			trace!( "Mailbox started" );
+
 
 			while let Some( envl ) = self.rx.next().await
 			{
 				trace!( "Will process a message." );
 
-				if let Err( e ) = FutureExt::catch_unwind( AssertUnwindSafe( envl.handle( &mut actor ) ) ).await
+
+				if let Err(e) = FutureExt::catch_unwind( AssertUnwindSafe(envl.handle(&mut actor)) ).await
 				{
 					error!( "Actor panicked, with error: {:?}", e );
-					return MailboxEnd::Mailbox(self);
+					return MailboxEnd::Mailbox( self );
 				}
+
 
 				trace!( "Finished handling message. Waiting for next message" );
 			}
 
+
 			actor.stopped().await;
+
 			trace!( "Mailbox stopped" );
-
 			MailboxEnd::Actor( actor )
-		}
 
-		.instrument( span )
-		.await
-
+		}.instrument( span ).await
 	}
+
 
 
 	/// Exactly as [`Mailbox::start`], but works for `!Send` actors.
@@ -135,31 +134,35 @@ impl<A> Mailbox<A> where A: Actor
 		async
 		{
 			actor.started().await;
+
 			trace!( "Mailbox started" );
+
 
 			while let Some( envl ) = self.rx.next().await
 			{
 				trace!( "Actor will process a message." );
 
-				if let Err( e ) = FutureExt::catch_unwind( AssertUnwindSafe( envl.handle_local( &mut actor ) ) ).await
+
+				if let Err(e) = FutureExt::catch_unwind( AssertUnwindSafe(envl.handle_local(&mut actor)) ).await
 				{
 					error!( "Actor panicked with error: {:?}", e );
 					return MailboxEnd::Mailbox( self );
 				}
 
+
 				trace!( "Actor finished handling it's message. Waiting for next message" );
 			}
 
+
 			actor.stopped().await;
+
 			trace!( "Mailbox stopped" );
-
 			MailboxEnd::Actor( actor )
-		}
 
-		.instrument( span )
-		.await
+		}.instrument( span ).await
 	}
 }
+
 
 
 impl<A> Identify for Mailbox<A>
@@ -168,7 +171,6 @@ impl<A> Identify for Mailbox<A>
 	{
 		self.info.id
 	}
-
 
 
 	fn name( &self ) -> Arc<str>

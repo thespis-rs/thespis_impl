@@ -2,10 +2,10 @@
 //
 use
 {
-	thespis           :: { *            } ,
-	thespis_impl      :: { *            } ,
-	async_executors   :: { AsyncStd     } ,
-	std               :: { error::Error } ,
+	async_executors :: AsyncStd ,
+	std::error      :: Error    ,
+	thespis         :: *        ,
+	thespis_impl    :: *        ,
 };
 
 
@@ -30,20 +30,21 @@ impl Message for Ping
 }
 
 
-impl Handler< Ping > for MyActor
+impl Handler<Ping> for MyActor
 {
 	// This macro does something similar to `async-trait`, but much simpler,
 	// and compatible with a hand written version. Look at the desugar example
 	// to see the manual equivalent.
 	//
-	#[async_fn]	fn handle( &mut self, _msg: Ping ) -> &'static str
+	#[ async_fn ] fn handle( &mut self, _msg: Ping ) -> &'static str
 	{
 		"pong"
 	}
 }
 
 
-#[async_std::main]
+
+#[ async_std::main ]
 //
 async fn main() -> Result< (), Box<dyn Error> >
 {
@@ -59,6 +60,7 @@ async fn main() -> Result< (), Box<dyn Error> >
 	let result = addr.call( Ping ).await?;
 
 	assert_eq!( "pong", result );
+
 	dbg!( result );
 
 	Ok(())

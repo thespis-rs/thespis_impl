@@ -2,19 +2,22 @@
 //
 use
 {
-	tokio_util      :: { sync::PollSender         } ,
-	tokio_stream    :: { wrappers::ReceiverStream } ,
-	thespis         :: { *                        } ,
-	thespis_impl    :: { *                        } ,
-	async_executors :: { AsyncStd                 } ,
-	std             :: { error::Error             } ,
+	async_executors        :: AsyncStd       ,
+	std::error             :: Error          ,
+	thespis                :: *              ,
+	thespis_impl           :: *              ,
+	tokio_stream::wrappers :: ReceiverStream ,
+	tokio_util::sync       :: PollSender     ,
 };
 
 
 #[ derive( Actor ) ]
 //
 struct MyActor;
+
+
 struct Ping;
+
 
 impl Message for Ping
 {
@@ -22,21 +25,22 @@ impl Message for Ping
 }
 
 
-impl Handler< Ping > for MyActor
+impl Handler<Ping> for MyActor
 {
-	#[async_fn]	fn handle( &mut self, _msg: Ping ) -> &'static str
+	#[ async_fn ] fn handle( &mut self, _msg: Ping ) -> &'static str
 	{
 		"pong"
 	}
 }
 
 
-#[async_std::main]
+
+#[ async_std::main ]
 //
 async fn main() -> Result< (), Box<dyn Error> >
 {
-	let (tx,  rx) = tokio::sync::mpsc::channel( 16 );
-	let rx = ReceiverStream::new(rx);
+	let (tx, rx) = tokio::sync::mpsc::channel(16);
+	let rx       = ReceiverStream::new(rx);
 
 	let tx = PollSender::new(tx).sink_map_err( |_|
 	{
@@ -53,20 +57,22 @@ async fn main() -> Result< (), Box<dyn Error> >
 		// know our ActorInfo. You can still do it by not using the builder and first creating
 		// the Mailbox manually, however I don't think it's worth it.
 		//
-		std::io::Error::from(std::io::ErrorKind::NotConnected)
+		std::io::Error::from( std::io::ErrorKind::NotConnected )
 	});
+
 
 	// We pass in our custom channel here as long as it implements `Sink + Clone + Unpin + 'static`
 	// on the sender and `Stream + Unpin + 'static` on the receiver.
 	//
-	let (mut addr, mb_handle) = Addr::builder( "powerd by tokio" )
-		.channel( tx, rx )
-		.spawn_handle( MyActor, &AsyncStd )?
-	;
+	let (mut addr, mb_handle) =
+
+		Addr::builder( "powerd by tokio" ).channel( tx, rx ).spawn_handle( MyActor, &AsyncStd )?;
+
 
 	let result = addr.call( Ping ).await?;
 
 	assert_eq!( "pong", result );
+
 	dbg!( result );
 
 	// will cause the mailbox future to end.

@@ -6,11 +6,11 @@
 //
 use
 {
+	futures::executor :: { block_on                                } ,
+	ring_channel      :: { *                                       } ,
+	std               :: { error::Error, num::NonZeroUsize, thread } ,
 	thespis           :: { *                                       } ,
 	thespis_impl      :: { *                                       } ,
-	futures::executor :: { block_on                                } ,
-	std               :: { error::Error, num::NonZeroUsize, thread } ,
-	ring_channel      :: { *                                       } ,
 };
 
 
@@ -26,39 +26,49 @@ struct Accu
 	count: usize,
 }
 
+
 struct Count;
 
-impl Message for Count { type Return = (); }
+
+impl Message for Count
+{
+	type Return = ();
+}
+
 
 struct Show;
 
-impl Message for Show { type Return = usize; }
 
-
-impl Handler< Count > for Accu
+impl Message for Show
 {
-	#[async_fn]	fn handle( &mut self, _msg: Count )
+	type Return = usize;
+}
+
+
+impl Handler<Count> for Accu
+{
+	#[ async_fn ] fn handle( &mut self, _msg: Count )
 	{
 		self.count += 1;
 	}
 }
 
 
-impl Handler< Show > for Accu
+impl Handler<Show> for Accu
 {
-	#[async_fn]	fn handle( &mut self, _msg: Show ) -> usize
+	#[ async_fn ] fn handle( &mut self, _msg: Show ) -> usize
 	{
 		self.count
 	}
 }
 
 
-#[async_std::main]
+
+#[ async_std::main ]
 //
 async fn main() -> Result< (), Box<dyn Error> >
 {
 	let (tx, rx) = ring_channel( NonZeroUsize::new(MPSC_BOUNDED).unwrap() );
-
 
 	let tx = tx.sink_map_err( |_|
 	{
@@ -75,35 +85,30 @@ async fn main() -> Result< (), Box<dyn Error> >
 		// know our ActorInfo. You can still do it by not using the builder and first creating
 		// the Mailbox manually, however I don't think it's worth it.
 		//
-		std::io::Error::from(std::io::ErrorKind::NotConnected)
+		std::io::Error::from( std::io::ErrorKind::NotConnected )
 	});
 
-	let (mut accu_addr , accu_mb) = Addr::builder( "accu" )
-
-		.channel( tx, rx )
-		.build() ;
-
+	let (mut accu_addr, accu_mb) = Addr::builder( "accu" ).channel( tx, rx ).build();
 
 	// Create sender threads.
 	//
 	let mut senders = Vec::with_capacity( MPSC_SENDERS );
 
+
 	for _ in 0..MPSC_SENDERS
 	{
 		let mut accu_addr2 = accu_addr.clone();
+		let     builder    = thread::Builder::new().name( "sender".to_string() );
 
-		let builder = thread::Builder::new().name( "sender".to_string() );
-
-		senders.push( builder.spawn( move ||
+		senders.push( builder.spawn(move ||
 		{
 			block_on( async move
 			{
-				for _ in 0..MESSAGES/MPSC_SENDERS
+				for _ in 0..MESSAGES / MPSC_SENDERS
 				{
 					accu_addr2.send( Count ).await.unwrap();
 				}
 			});
-
 		})?);
 	}
 
@@ -111,6 +116,7 @@ async fn main() -> Result< (), Box<dyn Error> >
 	// Create SumIn
 	//
 	let builder = thread::Builder::new().name( "sum_in".to_string() );
+
 
 	let accu_thread = builder.spawn( move ||
 	{
@@ -131,6 +137,7 @@ async fn main() -> Result< (), Box<dyn Error> >
 	// Verify result.
 	//
 	let res = accu_addr.call( Show ).await?;
+
 	drop( accu_addr );
 
 	println!( "Processed {} messages out of {}", res, MESSAGES );

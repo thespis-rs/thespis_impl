@@ -1,26 +1,24 @@
-#![ allow(dead_code) ]
+#![ allow( dead_code ) ]
 
 pub use
 {
-	criterion         :: { Criterion, criterion_group, criterion_main       } ,
-	futures           :: { FutureExt, channel::oneshot, task::LocalSpawnExt } ,
-	thespis           :: { *                                                } ,
-	thespis_impl      :: { *                                                } ,
-	std               :: { thread, sync::{ Arc, Mutex }, convert::TryFrom   } ,
-	std               :: { marker::PhantomData, rc::Rc                      } ,
-	actix             :: { Actor as _, ActorFuture, ActorFutureExt, Arbiter, System         } ,
-	futures           :: { executor::block_on                               } ,
-	async_executors   :: { *                                                } ,
+	actix           :: { Actor as _, ActorFuture, ActorFutureExt, Arbiter, System                    } ,
+	async_executors :: { *                                                                           } ,
+	criterion       :: { criterion_group, criterion_main, Criterion                                  } ,
+	futures         :: { channel::oneshot, executor::block_on, task::LocalSpawnExt, FutureExt        } ,
+	std             :: { convert::TryFrom, marker::PhantomData, rc::Rc, sync::{ Arc, Mutex }, thread } ,
+	thespis         :: { *                                                                           } ,
+	thespis_impl    :: { *                                                                           } ,
 };
 
-pub type DynError = Box< dyn std::error::Error + Send + Sync + 'static >;
 
-pub const BOUNDED : usize = 16;
-pub const MESSAGES: usize = 100_000;
+pub type DynError = Box<dyn std::error::Error + Send + Sync + 'static>;
 
+pub const BOUNDED     : usize = 16;
+pub const MESSAGES    : usize = 100_000;
 pub const MPSC_BOUNDED: usize = 26;
 pub const MPSC_SENDERS: usize = 10;
-pub const MPSC_TOTAL  : usize = MESSAGES *10 + 5 + termial( MESSAGES );
+pub const MPSC_TOTAL  : usize = MESSAGES * 10 + 5 + termial( MESSAGES );
 
 
 pub const fn termial( n: usize ) -> usize
@@ -29,60 +27,52 @@ pub const fn termial( n: usize ) -> usize
 }
 
 
-#[ derive( Actor, Debug ) ] pub struct Sum
+#[ derive( Actor, Debug ) ] pub struct Sum   { pub total: u64, pub inner: Addr<SumIn>, pub _nosend: PhantomData< Rc<()> > }
+#[ derive( Actor, Debug ) ] pub struct SumIn { pub count: u64                                                             }
+
+pub struct Add( pub u64 );
+pub struct Show;
+
+impl Message for Add  { type Return = ()  ; }
+impl Message for Show { type Return = u64 ; }
+
+
+impl Handler<Add> for Sum
 {
-	pub total: u64,
-	pub inner: Addr<SumIn>,
-	pub _nosend: PhantomData<Rc<()>>,
-}
-
-
-#[ derive( Actor, Debug ) ] pub struct SumIn
-{
-	pub count: u64,
-}
-
-
-pub struct Add ( pub u64 ) ;
-pub struct Show            ;
-
-impl Message for Add  { type Return = () ; }
-impl Message for Show { type Return = u64; }
-
-
-impl Handler< Add > for Sum
-{
-	#[async_fn_local] fn handle_local( &mut self, msg: Add )
+	#[ async_fn_local ] fn handle_local( &mut self, msg: Add )
 	{
 		let inner = self.inner.call( Show ).await.expect( "call inner" );
 
 		self.total += msg.0 + inner;
 	}
 
-	#[async_fn] fn handle( &mut self, _msg: Add )
+
+	#[ async_fn ] fn handle( &mut self, _msg: Add )
 	{
 		unreachable!( "non send actor" );
 	}
 }
 
 
-impl Handler< Show > for Sum
+
+impl Handler<Show> for Sum
 {
-	#[async_fn_local] fn handle_local( &mut self, _msg: Show ) -> u64
+	#[ async_fn_local ] fn handle_local( &mut self, _msg: Show ) -> u64
 	{
 		self.total
 	}
 
-	#[async_fn] fn handle( &mut self, _msg: Show ) -> u64
+
+	#[ async_fn ] fn handle( &mut self, _msg: Show ) -> u64
 	{
 		unreachable!( "non send actor" );
 	}
 }
 
 
-impl Handler< Show > for SumIn
+impl Handler<Show> for SumIn
 {
-	#[async_fn] fn handle( &mut self, _msg: Show ) -> u64
+	#[ async_fn ] fn handle( &mut self, _msg: Show ) -> u64
 	{
 		self.count += 1;
 		self.count
@@ -94,27 +84,28 @@ impl Handler< Show > for SumIn
 //
 pub struct ActixSum
 {
-	pub total: u64,
-	pub inner: actix::Addr<SumIn>,
-	pub _nosend: PhantomData<Rc<()>>,
+	pub total  : u64                   ,
+	pub inner  : actix::Addr<SumIn>    ,
+	pub _nosend: PhantomData< Rc<()> > ,
 }
+
 
 impl actix::Actor for ActixSum { type Context = actix::Context<Self>; }
 impl actix::Actor for SumIn    { type Context = actix::Context<Self>; }
 
-impl actix::Message for Add  { type Result = () ; }
-impl actix::Message for Show { type Result = u64; }
+impl actix::Message for Add  { type Result = ()  ; }
+impl actix::Message for Show { type Result = u64 ; }
 
 
-impl actix::Handler< Add > for ActixSum
+impl actix::Handler<Add> for ActixSum
 {
 	type Result = actix::ResponseActFuture< Self, <Add as actix::Message>::Result >;
+
 
 	fn handle( &mut self, msg: Add, _ctx: &mut Self::Context ) -> Self::Result
 	{
 		let action = self.inner.send( Show );
-
-		let act = actix::fut::wrap_future::<_, Self>(action);
+		let act    = actix::fut::wrap_future::<_, Self>( action );
 
 		let update_self = act.map( move |result, actor, _ctx|
 		{
@@ -126,9 +117,11 @@ impl actix::Handler< Add > for ActixSum
 }
 
 
-impl actix::Handler< Show > for ActixSum
+
+impl actix::Handler<Show> for ActixSum
 {
 	type Result = u64;
+
 
 	fn handle( &mut self, _msg: Show, _ctx: &mut actix::Context<Self> ) -> Self::Result
 	{
@@ -137,9 +130,10 @@ impl actix::Handler< Show > for ActixSum
 }
 
 
-impl actix::Handler< Show > for SumIn
+impl actix::Handler<Show> for SumIn
 {
 	type Result = u64;
+
 
 	fn handle( &mut self, _msg: Show, _ctx: &mut actix::Context<Self> ) -> Self::Result
 	{
@@ -151,26 +145,30 @@ impl actix::Handler< Show > for SumIn
 
 pub struct Accu
 {
-	count: Mutex<u64>    ,
-	inner: Mutex<AccuIn> ,
+	count: Mutex< u64    > ,
+	inner: Mutex< AccuIn > ,
 }
+
+
 
 impl Accu
 {
-	#[ inline(never) ]
+	#[ inline( never ) ]
 	//
 	async fn add( &self, v: Add )
 	{
 		// The show method immediately returns so locking accross await point here should be fine.
 		//
-		#![ allow( clippy::await_holding_lock) ]
+		#![ allow( clippy::await_holding_lock ) ]
 
-		let from_in = self.inner.lock().unwrap().show().await;
-		let mut count = self.count.lock().unwrap();
+		let     from_in = self.inner.lock().unwrap().show().await;
+		let mut count   = self.count.lock().unwrap();
+
 		*count += v.0 + from_in;
 	}
 
-	#[ inline(never) ]
+
+	#[ inline( never ) ]
 	//
 	async fn show( &self ) -> u64
 	{
@@ -180,6 +178,7 @@ impl Accu
 
 
 pub struct AccuIn( u64 );
+
 
 impl AccuIn
 {
