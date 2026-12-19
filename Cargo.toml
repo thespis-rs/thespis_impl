@@ -3,7 +3,7 @@
 [package]
 version = "0.3.0"
 name = "thespis_impl"
-edition = "2021"
+edition = "2024"
 authors = ["Naja Melan <najamelan@autistici.org>"]
 description = "Reference implementation for the thespis actor model"
 license = "Unlicense"

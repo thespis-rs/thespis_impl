@@ -193,7 +193,7 @@ impl<A: Actor + Send> ActorBuilder<A>
 	///   spawn the actor again if you want to re-use it.
 	//
 	#[ allow( clippy::type_complexity ) ] // for return type
-													  //
+	//
 	pub fn spawn_handle( self, actor: A, exec: &dyn SpawnHandle< MailboxEnd<A> > )
 
 		-> Result<(Addr<A>, JoinHandle< MailboxEnd<A> >), ThesErr>
@@ -239,7 +239,7 @@ impl<A: Actor> ActorBuilder<A>
 	/// you call [`JoinHandle::detach`] on it.
 	//
 	#[ allow( clippy::type_complexity ) ] // for return type
-													  //
+	//
 	pub fn spawn_handle_local( self, actor: A, exec: &dyn LocalSpawnHandle< MailboxEnd<A> > )
 
 		-> Result<(Addr<A>, JoinHandle< MailboxEnd<A> >), ThesErr>
