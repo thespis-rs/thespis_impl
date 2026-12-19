@@ -96,7 +96,7 @@ pub trait CloneSink<'a, Item, E>: Sink<Item, Error = E> + Unpin + Send + 'a
 
 impl<'a, T, Item, E> CloneSink<'a, Item, E> for T
 
-	where T: 'a + Sink<Item, Error = E> + Clone + Unpin + Send + ?Sized
+	where T: 'a + Sink<Item, Error = E> + Clone + Unpin + Send
 
 {
 	fn clone_sink( &self ) -> Box< dyn CloneSink<'a, Item, E> + 'a >
@@ -143,8 +143,8 @@ impl<T, A, E> CloneSinkExt<A, E> for T
 //
 pub fn dyn_err<'a, T, Item, E>( sink: T ) -> impl CloneSink<'a, Item, DynError>
 
-	where T: 'a + Sink<Item, Error = E> + Clone + Unpin + Send + ?Sized ,
-	      E: std::error::Error + Sync + Send + 'static                  ,
+	where T: 'a + Sink<Item, Error = E> + Clone + Unpin + Send ,
+	      E: std::error::Error + Sync + Send + 'static         ,
 
 {
 	sink.sink_map_err( |e| -> DynError

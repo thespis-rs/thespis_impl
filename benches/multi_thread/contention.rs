@@ -198,7 +198,7 @@ fn mpsc( c: &mut Criterion )
 		group.sample_size(10);
 
 
-		group.bench_function( format!("send: {} msgs by {} senders each", &msgs, SENDERS), |b|
+		group.bench_function( format!("send: {} msgs by {} senders each", msgs, SENDERS), |b|
 		{
 			b.iter( ||
 			{
@@ -250,7 +250,7 @@ fn mpsc( c: &mut Criterion )
 		});
 
 
-		group.bench_function( format!("actix send: {} msgs by {} senders each", &msgs, SENDERS), |b|
+		group.bench_function( format!("actix send: {} msgs by {} senders each", msgs, SENDERS), |b|
 		{
 			b.iter( ||
 			{
@@ -312,7 +312,7 @@ fn mpsc( c: &mut Criterion )
 		});
 
 
-		group.bench_function( format!("call: {} msgs by {} callers each", &msgs, SENDERS), |b|
+		group.bench_function( format!("call: {} msgs by {} callers each", msgs, SENDERS), |b|
 		{
 			b.iter( ||
 			{
@@ -364,7 +364,7 @@ fn mpsc( c: &mut Criterion )
 		});
 
 
-		group.bench_function( format!("async method: {} msgs by {} callers each", &msgs, SENDERS), |b|
+		group.bench_function( format!("async method: {} msgs by {} callers each", msgs, SENDERS), |b|
 		{
 			b.iter( move || // setup
 			{

@@ -16,6 +16,10 @@ use
 struct MyActor;
 
 
+// The field is only there to show a message with data.
+//
+#[ allow( dead_code ) ]
+//
 struct Hello( String );
 
 
@@ -27,7 +31,7 @@ impl Message for Hello
 
 impl Handler<Hello> for MyActor
 {
-	fn handle( &mut self, _msg: Hello ) -> Return< <Hello as Message>::Return > { async
+	fn handle( &mut self, _msg: Hello ) -> Return< '_, <Hello as Message>::Return > { async
 	{
 		"world"
 

@@ -18,7 +18,10 @@ struct MyActor
 }
 
 
+// The field is only there to show a message with data.
+//
 #[ derive( Clone, Debug ) ]
+#[ allow( dead_code ) ]
 //
 struct Ping( String );
 

@@ -7,7 +7,6 @@ edition = "2024"
 authors = ["Naja Melan <najamelan@autistici.org>"]
 description = "Reference implementation for the thespis actor model"
 license = "Unlicense"
-homepage = "https://github.com/thespis-rs/thespis_impl"
 repository = "https://github.com/thespis-rs/thespis_impl"
 documentation = "https://docs.rs/thespis_impl"
 readme = "README.md"

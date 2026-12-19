@@ -51,8 +51,8 @@ impl<A> fmt::Debug for AddrInner<A>
 	{
 		let name = match &self.info.name().is_empty()
 		{
-			true  => String::new()                      ,
-			false => format!( ", {}", &self.info.name ) ,
+			true  => String::new()                     ,
+			false => format!( ", {}", self.info.name ) ,
 		};
 
 		write!
@@ -60,7 +60,7 @@ impl<A> fmt::Debug for AddrInner<A>
 			f                          ,
 			"AddrInner<{}> ~ {}{}"     ,
 			std::any::type_name::<A>() ,
-			&self.info.id              ,
+			self.info.id               ,
 			name                       ,
 		)
 	}

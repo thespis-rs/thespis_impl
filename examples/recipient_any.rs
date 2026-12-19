@@ -44,6 +44,12 @@ impl Handler<Ping> for Actor2
 }
 
 
+impl Handler<Pong> for Actor2
+{
+	#[ async_fn ] fn handle( &mut self, _msg: Pong ) {}
+}
+
+
 
 #[ async_std::main ]
 //
@@ -92,6 +98,7 @@ async fn main() -> Result< (), Box<dyn Error> >
 				let addr: &mut Addr<Actor2> = v.downcast_mut().unwrap();
 
 				addr.send( Ping ).await?;
+				addr.send( Pong ).await?;
 			}
 
 			"Address<Ping>" =>

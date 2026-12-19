@@ -46,8 +46,8 @@ impl<A> fmt::Debug for WeakAddr<A>
 	{
 		let name = match &self.name().is_empty()
 		{
-			true  => String::new()                   ,
-			false => format!( ", {}", &self.name() ) ,
+			true  => String::new()                  ,
+			false => format!( ", {}", self.name() ) ,
 		};
 
 		write!
@@ -55,7 +55,7 @@ impl<A> fmt::Debug for WeakAddr<A>
 			f                          ,
 			"WeakAddr<{}> ~ {}{}"      ,
 			std::any::type_name::<A>() ,
-			&self.id()                 ,
+			self.id()                  ,
 			name                       ,
 		)
 	}
@@ -67,14 +67,7 @@ impl<A> fmt::Display for WeakAddr<A>
 {
 	fn fmt( &self, f: &mut fmt::Formatter<'_> ) -> fmt::Result
 	{
-		write!
-		(
-			f                      ,
-			"{} ({}, {})"          ,
-			self.inner.type_name() ,
-			self.id()              ,
-			&self.name()           ,
-		)
+		write!( f, "{} ({}, {})", self.inner.type_name(), self.id(), self.name() )
 	}
 }
 

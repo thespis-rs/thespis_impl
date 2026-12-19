@@ -3,6 +3,8 @@
 //! it will return the mailbox to you if it panics. This way you can instantiate another actor
 //! and spawn it again. All addresses remain valid.
 //!
+#![ allow( clippy::suspicious_else_formatting ) ]
+
 use
 {
 	async_executors :: { AsyncStd, JoinHandle, SpawnHandleExt } ,
@@ -35,7 +37,7 @@ impl Handler<Add> for Counter
 {
 	#[ async_fn ] fn handle( &mut self, msg: Add ) -> usize
 	{
-		if msg.0 % 2 == 0 { panic!(); }
+		if msg.0.is_multiple_of(2) { panic!(); }
 
 		msg.0
 	}

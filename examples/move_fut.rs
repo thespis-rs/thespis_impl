@@ -14,6 +14,10 @@ use
 struct MyActor;
 
 
+// The field is only there to show a message with data.
+//
+#[ allow( dead_code ) ]
+//
 struct Ping( String );
 
 

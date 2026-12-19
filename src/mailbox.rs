@@ -186,8 +186,8 @@ impl<A> fmt::Debug for Mailbox<A>
 	{
 		match self.info.name.is_empty()
 		{
-			true  => write!( f, "Mailbox<{}> ~ id: {}"          , std::any::type_name::<A>(), &self.info.id                 ) ,
-			false => write!( f, "Mailbox<{}> ~ id: {}, name: {}", std::any::type_name::<A>(), &self.info.id, self.info.name ) ,
+			true  => write!( f, "Mailbox<{}> ~ id: {}"          , std::any::type_name::<A>(), self.info.id                 ) ,
+			false => write!( f, "Mailbox<{}> ~ id: {}, name: {}", std::any::type_name::<A>(), self.info.id, self.info.name ) ,
 		}
 	}
 }

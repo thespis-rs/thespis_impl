@@ -3,7 +3,8 @@
 // ✔ Manually supervise
 // ✔ Use an actor as a supervisor
 //
-#![ cfg(not( target_arch = "wasm32" )) ]
+#![ cfg(not( target_arch = "wasm32" ))          ]
+#![ allow( clippy::suspicious_else_formatting ) ]
 
 mod common;
 
@@ -28,7 +29,7 @@ impl Handler<Add> for Counter
 {
 	#[ async_fn ] fn handle( &mut self, msg: Add ) -> usize
 	{
-		if msg.0 % 2 == 0 { panic!(); }
+		if msg.0.is_multiple_of(2) { panic!(); }
 
 		msg.0
 	}

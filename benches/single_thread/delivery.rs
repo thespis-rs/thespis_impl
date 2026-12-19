@@ -30,7 +30,7 @@ impl Message for Show { type Return = u64 ; }
 
 impl Handler<Add> for Sum
 {
-	fn handle( &mut self, msg: Add ) -> Return<()> { Box::pin( async move
+	fn handle( &mut self, msg: Add ) -> Return<'_, ()> { Box::pin( async move
 	{
 		let inner = self.inner.call( Show ).await.expect( "call inner" );
 
@@ -41,7 +41,7 @@ impl Handler<Add> for Sum
 
 impl Handler<Show> for Sum
 {
-	fn handle( &mut self, _msg: Show ) -> Return<u64> { Box::pin( async move
+	fn handle( &mut self, _msg: Show ) -> Return<'_, u64> { Box::pin( async move
 	{
 		self.total
 	})}
@@ -50,7 +50,7 @@ impl Handler<Show> for Sum
 
 impl Handler<Show> for SumIn
 {
-	fn handle( &mut self, _msg: Show ) -> Return<u64> { Box::pin( async move
+	fn handle( &mut self, _msg: Show ) -> Return<'_, u64> { Box::pin( async move
 	{
 		self.count += 1;
 		self.count
@@ -156,7 +156,7 @@ fn seq( c: &mut Criterion )
 		group.sample_size(30);
 
 
-		group.bench_function( format!("send: {} msgs", &msgs), |b|
+		group.bench_function( format!("send: {} msgs", msgs), |b|
 		{
 			b.iter_batched
 			(
@@ -223,7 +223,7 @@ fn seq( c: &mut Criterion )
 		// 		}
 		// 	)
 		// );
-		group.bench_function( format!("call: {} msgs", &msgs), |b|
+		group.bench_function( format!("call: {} msgs", msgs), |b|
 		{
 			b.iter_batched
 			(
@@ -263,7 +263,7 @@ fn seq( c: &mut Criterion )
 		});
 
 
-		group.bench_function( format!("actix send: {} msgs", &msgs), |b|
+		group.bench_function( format!("actix send: {} msgs", msgs), |b|
 		{
 			b.iter( ||
 			{
@@ -291,7 +291,7 @@ fn seq( c: &mut Criterion )
 		});
 
 
-		group.bench_function( format!("async method: {} msgs", &msgs), |b|
+		group.bench_function( format!("async method: {} msgs", msgs), |b|
 		{
 			b.iter( ||
 			{

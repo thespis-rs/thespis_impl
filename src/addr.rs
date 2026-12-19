@@ -55,7 +55,7 @@ impl<A> fmt::Debug for Addr<A>
 			f                          ,
 			"Addr<{}> ~ {}{}"          ,
 			std::any::type_name::<A>() ,
-			&self.id()                 ,
+			self.id()                  ,
 			name                       ,
 		)
 	}
