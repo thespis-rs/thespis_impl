@@ -8,5 +8,9 @@ set -e
 #
 set -x
 
+export RUSTFLAGS="-D warnings"
+
+# --no-default-features turns off not_wasm, so the examples, which don't build for wasm, are skipped.
+#
 wasm-pack test --headless --firefox --release -- --no-default-features
 wasm-pack test --headless --firefox           -- --no-default-features

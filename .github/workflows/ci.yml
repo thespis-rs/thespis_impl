@@ -13,14 +13,22 @@ jobs:
       - name: Install latest stable Rust
         uses: dtolnay/rust-toolchain@stable
         with:
-            components: clippy
+          components: clippy
 
 
       - name: Checkout crate
-        uses: actions/checkout@v3
+        uses: actions/checkout@v7
+
+      # thespis is a path dependency until the next release of thespis.
+      #
+      - name: Checkout thespis
+        run : git clone --depth 1 --branch dev https://github.com/thespis-rs/thespis_iface.git ../thespis
 
       - name: Run tests
-        run: bash ci/test.bash
+        run : bash ci/test.bash
+
+      - name: Check semver
+        uses: obi1kenobi/cargo-semver-checks-action@v2
 
 
   linux-nightly:
@@ -28,15 +36,28 @@ jobs:
     name: Linux Rust Nightly
     runs-on: ubuntu-latest
 
+    # Needed for the codecov upload with OIDC instead of a token.
+    #
+    permissions:
+      contents: read
+      id-token: write
+
     steps:
 
       - name: Install latest nightly Rust
         uses: dtolnay/rust-toolchain@nightly
         with:
-            components: clippy
+          components: clippy
+          targets   : wasm32-unknown-unknown
+
 
       - name: Checkout crate
-        uses: actions/checkout@v3
+        uses: actions/checkout@v7
+
+      # thespis is a path dependency until the next release of thespis.
+      #
+      - name: Checkout thespis
+        run : git clone --depth 1 --branch dev https://github.com/thespis-rs/thespis_iface.git ../thespis
 
 
       - name: Run clippy
@@ -51,26 +72,25 @@ jobs:
         run : bash ci/test.bash
 
 
-      - name: Install cargo-tarpaulin binary crate
-        uses: actions-rs/install@v0.1
+      - name: Install cargo-tarpaulin and wasm-pack
+        uses: taiki-e/install-action@v2
         with:
-          crate: cargo-tarpaulin
-          version: latest
-          use-tool-cache: true
+          tool: cargo-tarpaulin,wasm-pack
 
       - name: Run cargo-tarpaulin
-        run : |
-          cargo tarpaulin --out Xml
+        run : cargo tarpaulin --all-features --out Xml
 
       - name: Upload to codecov.io
-        uses: codecov/codecov-action@v1.5.2
-
-
-      - name: install wasm-pack
-        uses: jetli/wasm-pack-action@v0.3.0
+        uses: codecov/codecov-action@v7
         with:
-          # Optional version of wasm-pack to install(eg. 'v0.9.1', 'latest')
-          version: 'latest'
+          use_oidc: true
+
 
       - name: Run tests on wasm
-        run: bash ci/wasm.bash
+        run : bash ci/wasm.bash
+
+
+      - name: Run cargo-deny
+        uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          rust-version: stable

@@ -8,7 +8,9 @@ set -e
 #
 set -x
 
-# only works on nightly because of features like doc_cfg and external_doc
+# only works on nightly because of features like doc_cfg
 #
-cargo +nightly doc  --all-features --no-deps
-cargo +nightly test --all-features --doc
+export RUSTDOCFLAGS="-D warnings"
+
+cargo doc --all-features --no-deps
+cargo test --all-features --doc
