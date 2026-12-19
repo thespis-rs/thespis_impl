@@ -51,7 +51,7 @@ Please check out the [changelog](https://github.com/thespis-rs/thespis_impl/blob
 
 ### Dependencies
 
-This crate has few dependencies. Cargo will automatically handle it's dependencies for you.
+This crate has few dependencies. Cargo will automatically handle its dependencies for you.
 
 
 ### Security
@@ -77,12 +77,12 @@ Please check out the [contribution guidelines](https://github.com/thespis-rs/the
 
 ### Testing
 
-`cargo test --all-features`.
+`cargo test --all-features`, and for wasm `wasm-pack test --headless --firefox -- --no-default-features`.
 
 
 ### Code of conduct
 
-Any of the behaviors described in [point 4 "Unacceptable Behavior" of the Citizens Code of Conduct](https://github.com/stumpsyn/policies/blob/release/citizen_code_of_conduct.md#4-unacceptable-behavior) are not welcome here and might get you banned. If anyone, including maintainers and moderators of the project, fail to respect these/your limits, you are entitled to call them out.
+Any of the behaviors described in [point 4 "Unacceptable Behavior" of the Citizens Code of Conduct](https://github.com/stumpsyn/policies/blob/master/citizen_code_of_conduct.md#4-unacceptable-behavior) are not welcome here and might get you banned. If anyone, including maintainers and moderators of the project, fail to respect these/your limits, you are entitled to call them out.
 
 ## License
 

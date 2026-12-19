@@ -2,12 +2,12 @@
 
 ## [Unreleased]
 
-[Unreleased]: https://github.com/najamelan/async_executors/compare/release...dev
+[Unreleased]: https://github.com/thespis-rs/thespis_impl/compare/0.3.0...dev
 
 
-## [0.3.0] - 2022-07-01
+## [0.3.0] - 2023-07-01
 
-[0.3.0]: https://github.com/najamelan/async_executors/compare/0.2.1...0.3.0
+[0.3.0]: https://github.com/thespis-rs/thespis_impl/compare/0.2.1...0.3.0
 
 ### Upgraded
 
@@ -27,7 +27,7 @@
 
 ## [0.2.1] - 2022-05-26
 
-[0.2.1]: https://github.com/najamelan/async_executors/compare/0.2.0...0.2.1
+[0.2.1]: https://github.com/thespis-rs/thespis_impl/compare/0.2.0...0.2.1
 
 ### Fixed
 
@@ -36,7 +36,7 @@
 
 ## [0.2.0] - 2022-05-22
 
-[0.2.0]: https://github.com/najamelan/async_executors/compare/0.1.0...0.2.0
+[0.2.0]: https://github.com/thespis-rs/thespis_impl/compare/0.1.0...0.2.0
 
 ### Upgraded
   - __BREAKING__: Update async_executors and async_nursery.
@@ -45,7 +45,7 @@
 
 ## [0.1.0] - 2021-06-20
 
-[0.1.0]: https://github.com/najamelan/async_executors/compare/0.1.0-alpha.3...0.1.0
+[0.1.0]: https://github.com/thespis-rs/thespis_impl/compare/0.1.0-alpha.3...0.1.0
 
 ### Upgraded
 
@@ -69,7 +69,7 @@
 
 ## [0.1.0-alpha.3] - 2021-05-28
 
-[0.1.0-alpha.3]: https://github.com/najamelan/async_executors/compare/0.1.0-alpha.2...0.1.0-alpha.3
+[0.1.0-alpha.3]: https://github.com/thespis-rs/thespis_impl/compare/0.1.0-alpha.2...0.1.0-alpha.3
 
 ### Added
   - Add `WeakAddr`, which will not keep the mailbox alive if all `Addr` are dropped.

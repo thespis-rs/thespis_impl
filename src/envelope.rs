@@ -27,8 +27,6 @@ pub trait Envelope<A> where Self: Send
 //
 pub(crate) struct SendEnvelope<M> where M: Message
 {
-	// must remain private because of unsafe Sync impl.
-	//
 	msg: M,
 }
 
@@ -70,8 +68,6 @@ impl<A, M> Envelope<A> for SendEnvelope<M>
 //
 pub(crate) struct CallEnvelope<M> where M: Message
 {
-	// must remain private because of unsafe Sync impl.
-	//
 	msg : M                    ,
 	addr: OneSender<M::Return> ,
 }
