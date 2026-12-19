@@ -189,7 +189,7 @@ async fn drop_strong_while_mb_pending() -> Result<(), DynError>
 	//
 	let _handle = std::thread::spawn( move ||
 	{
-		let exec = TokioCtBuilder::new().build().unwrap();
+		let exec = TokioCt::new().unwrap();
 
 		exec.block_on( mb.start(Blocked(shared2)) );
 	});

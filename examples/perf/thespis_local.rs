@@ -9,7 +9,7 @@ use common::*;
 
 fn main() -> Result<(), DynError>
 {
-	let exec        = TokioCtBuilder::new().build().unwrap();
+	let exec        = TokioCt::new().unwrap();
 	let sum_in      = SumIn { count: 0 };
 	let sum_in_addr = Addr::builder( "sum_in" ).bounded( Some(BOUNDED) ).spawn_local( sum_in, &exec )?;
 

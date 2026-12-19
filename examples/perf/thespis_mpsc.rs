@@ -23,7 +23,7 @@ async fn main() -> Result<(), DynError>
 
 		senders.push( builder.spawn(move ||
 		{
-			let exec = TokioCtBuilder::new().build().unwrap();
+			let exec = TokioCt::new().unwrap();
 
 			exec.block_on( async move
 			{
@@ -43,7 +43,7 @@ async fn main() -> Result<(), DynError>
 
 	let sum_in_thread = builder.spawn( move ||
 	{
-		let exec   = TokioCtBuilder::new().build().unwrap();
+		let exec   = TokioCt::new().unwrap();
 		let sum_in = SumIn { count: 0 };
 
 		exec.block_on( sum_in_mb.start_local(sum_in) )
@@ -57,7 +57,7 @@ async fn main() -> Result<(), DynError>
 
 	let sum_thread = builder.spawn( move ||
 	{
-		let exec = TokioCtBuilder::new().build().unwrap();
+		let exec = TokioCt::new().unwrap();
 
 		let sum = Sum
 		{

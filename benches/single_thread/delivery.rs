@@ -165,7 +165,7 @@ fn seq( c: &mut Criterion )
 					let (sum_in_addr, sum_in_mb) = Addr::builder( "sum_in" ).bounded( Some(BOUNDED) ).build() ;
 					let (sum_addr   , sum_mb   ) = Addr::builder( "sum"    ).bounded( Some(BOUNDED) ).build() ;
 					let sum                      = Sum { total: 5, inner: sum_in_addr }                       ;
-					let exec                     = TokioCtBuilder::new().build().expect( "build runtime" )    ;
+					let exec                     = TokioCt::new().expect( "build runtime" )                   ;
 					let sumin                    = SumIn { count: 0 };
 					let sumin_handle             = exec.spawn_handle( sum_in_mb.start(sumin) ).expect( "spawn" );
 					let sum_handle               = exec.spawn_handle( sum_mb   .start(sum  ) ).expect( "spawn" );
@@ -232,7 +232,7 @@ fn seq( c: &mut Criterion )
 					let (sum_in_addr, sum_in_mb) = Addr::builder( "sum_in" ).bounded( Some(BOUNDED) ).build() ;
 					let (sum_addr   , sum_mb   ) = Addr::builder( "sum"    ).bounded( Some(BOUNDED) ).build() ;
 					let sum                      = Sum { total: 5, inner: sum_in_addr }                       ;
-					let exec                     = TokioCtBuilder::new().build().expect( "build runtime" )    ;
+					let exec                     = TokioCt::new().expect( "build runtime" )                   ;
 					let sumin                    = SumIn { count: 0 };
 					let sumin_handle             = exec.spawn_handle( sum_in_mb.start(sumin) ).expect( "spawn" );
 					let sum_handle               = exec.spawn_handle( sum_mb   .start(sum  ) ).expect( "spawn" );
